@@ -14,6 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="snapshot.js"></script>
 <style>
 :root{--g:#1d5a39;--g2:#2c7a52;--gd:#123a25;--gold:#b8923a;--bg:#f4f6f2;--sf:#fff;--tx:#17251d;--mt:#66756c;--ln:#e0e6df;--ok:#1d7a4a;--yl:#c99a16;--or:#d9731f;--bad:#b3402f;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
@@ -108,7 +109,7 @@ function ask(msg,ok){var o=document.createElement("div");o.style.cssText="positi
  o.innerHTML='<div class="card" style="max-width:340px;width:100%;margin:0"><p style="margin:0 0 16px;font-weight:700;line-height:1.7">'+esc(msg)+'</p><div class="g2"><button class="btn del" data-m="y">تأكيد</button><button class="btn alt" data-m="n">إلغاء</button></div></div>';
  o.addEventListener("click",function(e){var m=e.target.dataset.m;if(m||e.target===o){o.remove();if(m==="y"){ok();toast("تم")}}});document.body.appendChild(o)}
 function lsGet(){try{return JSON.parse(localStorage.getItem("jh2"))||{}}catch(e){return{}}}
-function lsSet(){try{localStorage.setItem("jh2",JSON.stringify({room:P.room,name:P.name,me:P.me}))}catch(e){}}
+function lsSet(){try{localStorage.setItem("jh2",JSON.stringify({room:P.room,name:P.name,me:P.me,adm:P.adm?1:0}))}catch(e){}}
 
 /* ===== البنود الافتراضية (من النموذجين) ===== */
 var TEACH=["التمكن العالي من التسميع ومتابعة النص بدقة (غيباً / نظراً)","القدرة على اكتشاف الأخطاء الفورية ومعالجتها دون تأخير","جودة وسرعة تصحيح أحكام التجويد والأخطاء الجلية والخفية","العدالة والمساواة بين الطلاب في الاهتمام ووقت التسميع","سرعة وحيوية إدارة الحلقة ومنع حدوث أي فراغ أو فوضى","متابعة جميع الطلاب المشاركين والمنتظرين بشكل مستمر","القدرة على ضبط الحلقة وفرض الهيبة بأسلوب تربوي راقٍ","التحفيز والتشجيع الفعال والمناسب لطبيعة ومستوى كل طالب","جودة الخطة اليومية ووضوح الأهداف المرتجاة للدرس","شخصية المعلم القيادية، هيبته، وتأثيره الإيجابي على الطلاب"];
@@ -158,6 +159,8 @@ function loadM(){try{M=JSON.parse(localStorage.getItem(mk_())||"{}")||{}}catch(e
   Object.keys(legacy.halaqat||{}).forEach(function(k){M["halaqat/"+k]={v:legacy.halaqat[k],ts:1}});
   Object.keys(legacy.visits||{}).forEach(function(k){M["visits/"+k]={v:legacy.visits[k],ts:1}});
   if(legacy.cfg)M.cfg={v:legacy.cfg,ts:1};saveM()}
+ var sn=window.JH_SNAPSHOT,sr=sn&&sn.rooms&&sn.rooms[P.room];
+ if(sr&&sr.m){Object.keys(sr.m).forEach(function(k){var e=sr.m[k];if(e&&typeof e.ts==="number"&&(!M[k]||e.ts>M[k].ts))M[k]=e});saveM()}
  legacy=null;rebuild();seed();rebuild()}
 function mergeIn(rem){var ch=false;if(!rem)return false;Object.keys(rem).forEach(function(k){var r=rem[k];if(r&&typeof r.ts==="number"&&(!M[k]||r.ts>M[k].ts)){M[k]=r;ch=true}});if(ch){rebuild();saveM();if(!busy[R[0]])render();setTimeout(checkNotify,0)}return ch}
 function push(msg){if(FIREBASE_URL){schedule();return}if(isHost)conns.forEach(function(c){try{c.send(msg)}catch(e){}});else if(hostConn&&hostConn.open){try{hostConn.send(msg)}catch(e){}}}
@@ -165,16 +168,19 @@ function w(p,v){var e={v:v===null||v===undefined?null:JSON.parse(JSON.stringify(
 /* ===== حفظ سحابي (Firebase) — كل غرفة تنحفظ بياناتها دائماً ===== */
 var stT,ES,syncing=false,again=false;
 function curl(){return FIREBASE_URL.replace(/\/+$/,"")+"/jh-rooms/"+encodeURIComponent(P.room)+"/m.json"}
+function rurl(){return FIREBASE_URL.replace(/\/+$/,"")+"/jh-rooms/"+encodeURIComponent(P.room)+".json"}
 function schedule(){clearTimeout(stT);stT=setTimeout(cloudSync,300)}
 function cloudSync(){
- if(!P.room||!FIREBASE_URL)return;if(syncing){again=true;return}syncing=true;
- fetch(curl(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+ if(!P.room||!FIREBASE_URL||P.adm)return;if(syncing){again=true;return}syncing=true;
+ fetch(rurl(),{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d0){
+  d0=d0||{};var d=d0.m||{},wp=+d0.wipe||0,wk="jh-wipe-"+P.room,seen=null;try{seen=localStorage.getItem(wk)}catch(e){}
+  if(seen===null){try{localStorage.setItem(wk,String(wp))}catch(e){}}else if(wp>(+seen||0)){doWipe(wp);return "wiped"}
   var rem={};Object.keys(d||{}).forEach(function(k){var e=d[k];if(e&&typeof e.ts==="number")rem[k.replace("~","/")]={v:e.v===undefined?null:e.v,ts:e.ts}});
   mergeIn(rem);
   var up={},n=0;Object.keys(M).forEach(function(k){var r=rem[k];if(!r||M[k].ts>r.ts){up[k.replace("/","~")]=M[k];n++}});
   if(!n)return;
   return fetch(curl(),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(up)}).then(function(r){if(!r.ok)throw 0});
- }).then(function(){setSt("ok","متصل · غرفة "+P.room)}).catch(function(){setSt("err","لا يوجد اتصال — يُرسل عند عودة النت")}).then(function(){syncing=false;if(again){again=false;schedule()}});
+ }).then(function(x){if(x==="wiped")return;setSt("ok","متصل · غرفة "+P.room)}).catch(function(){setSt("err","لا يوجد اتصال — يُرسل عند عودة النت")}).then(function(){syncing=false;if(again){again=false;schedule()}});
 }
 function listen(){if(ES){ES.close();ES=null}if(!P.room||!FIREBASE_URL||!window.EventSource)return;try{ES=new EventSource(curl());["put","patch"].forEach(function(n){ES.addEventListener(n,function(){schedule()})})}catch(e){}}
 setInterval(function(){if(FIREBASE_URL&&!document.hidden)cloudSync()},10000);
@@ -210,6 +216,7 @@ function tryClient(){
 }
 function startSync(){
  stopSync();if(ES){ES.close();ES=null}
+ if(P.adm){setSt("ok","لوحة الإدارة");return}
  if(!P.room){S={halaqat:{},visits:{},supervisors:{},tasks:{},cfg:nc()};return}
 loadM();
  if(FIREBASE_URL){setSt("","جارٍ الاتصال…");cloudSync();listen();return}
@@ -540,7 +547,7 @@ function fire(ev){var L={new:"مهمة جديدة",start:"حان وقت مهمة
  var o=document.createElement("div");o.id="nmodal";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:flex;align-items:center;justify-content:center;padding:24px";
  o.innerHTML='<div class="card" style="max-width:360px;width:100%;margin:0;max-height:80vh;overflow:auto"><h3>🔔 تنبيه المهام</h3>'+ev.slice(0,8).map(function(z){return '<div style="padding:8px 0;border-top:1px solid var(--ln)"><span style="color:'+C[z.k]+';font-weight:800;font-size:13px">'+L[z.k]+'</span><br><b>'+esc(z.t.title)+'</b>'+(z.t.hn?'<br><small style="color:var(--mt)">'+esc(z.t.hn)+'</small>':"")+'</div>'}).join("")+(ev.length>8?'<p class="note">+ '+(ev.length-8)+' مهام أخرى</p>':"")+'<div class="g2" style="margin-top:12px"><button class="btn" data-m="go">عرض المهام</button><button class="btn alt" data-m="x">إغلاق</button></div></div>';
  o.addEventListener("click",function(e){var m=e.target.dataset.m;if(m||e.target===o){o.remove();if(m==="go")location.hash="#tasks"}});document.body.appendChild(o)}
-function checkNotify(){if(!P.room||!ME()||!SYNCED)return;genTpl();
+function checkNotify(){if(P.adm||!P.room||!ME()||!SYNCED)return;genTpl();
  var open=myOpen(),td=today(),k="jh-nt-"+P.room+"-"+P.me,st=null;
  try{st=JSON.parse(localStorage.getItem(k))}catch(e){}
  try{if(navigator.setAppBadge){var n=open.filter(started).length;if(n)navigator.setAppBadge(n);else navigator.clearAppBadge()}}catch(e){}
@@ -566,6 +573,7 @@ function vSigs(){var l=sigList();
 
 /* ===== التوجيه ===== */
 function render(){R=(location.hash||"#home").slice(1).split("/");var r=R[0];
+ if(P.adm){renderAdmin();if(AD.rooms===null&&!AD.loading&&!AD.err)adminLoad();return}
  if(!P.room&&r!=="setup"){location.hash="#setup";return}
  if(P.room&&r!=="setup"){if(!ME()){if(r!=="login"){location.hash="#login";return}}else{if(r==="login"){location.hash="#home";return}
   var nd={hedit:"hal",cfg:"hal",sedit:"sup",sups:"sup",s:"sup",tedit:"task",sigs:"perm"}[r];if(r==="sedit"&&R[1]!=="new")nd="perm";if(nd&&!can(nd)){location.hash="#home";return}}}
@@ -638,6 +646,112 @@ function cmpHTML(){var hs=hList();if(CP.h!=="all"&&!S.halaqat[CP.h])CP.h="all";v
  return docShell('مقارنة وتطور','مقارنة بين فترتين وخط التطور',body)}
 function printCmp(){openDoc(cmpHTML())}
 
+/* ===== غرفة الإدارة (رقمها الافتراضي 4455 ويمكن تغييره من داخلها) ===== */
+var ADMIN_DEF="4455";
+var AD={rooms:null,tot:null,err:"",at:0,loading:false,open:"",zip:null,size:0,seq:0,files:null,zipErr:"",fname:""};
+function fbase(){return FIREBASE_URL.replace(/\/+$/,"")}
+function enc(s){return encodeURIComponent(s)}
+function digits(s){return String(s||"").replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"")}
+function snapAdm(){var s=window.JH_SNAPSHOT;return s&&s.adminRoom?String(s.adminRoom):""}
+function admCache(){try{return localStorage.getItem("jh-admin-room")||snapAdm()||ADMIN_DEF}catch(e){return snapAdm()||ADMIN_DEF}}
+function getAdmin(cb){var done=false;function fin(v){if(done)return;done=true;cb(v)}
+ if(!FIREBASE_URL){fin(admCache());return}
+ var tm=setTimeout(function(){fin(admCache())},3000);
+ fetch(fbase()+"/jh-admin/room.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){clearTimeout(tm);var a=(v===null||v===undefined||v==="")?(snapAdm()||ADMIN_DEF):String(v);try{localStorage.setItem("jh-admin-room",a)}catch(e){}fin(a)}).catch(function(){clearTimeout(tm);fin(admCache())})}
+function enterRoom(rm){getAdmin(function(adm){P.adm=rm===adm?1:0;P.room=rm;P.me="";lsSet();F={};AD.rooms=null;AD.err="";AD.open="";startSync();location.hash="#home";render();toast(P.adm?"أهلاً بك في لوحة الإدارة":"تم الدخول")})}
+function doWipe(wp){var rn=P.room;try{localStorage.setItem("jh-wipe-"+rn,String(wp));localStorage.removeItem(mk_())}catch(e){}
+ M={};rebuild();stopSync();if(ES){ES.close();ES=null}P.room="";P.me="";lsSet();location.hash="#setup";render();toast("تم إغلاق الغرفة "+rn+" من الإدارة — أدخل رقم غرفة")}
+
+function roomData(node){var g={halaqat:{},visits:{},supervisors:{},tasks:{},sigs:{},cfg:null},last=0,raw={},m=(node&&node.m)||{};
+ Object.keys(m).forEach(function(k){var e=m[k];if(!e)return;if(typeof e.ts==="number"&&e.ts>last)last=e.ts;if(e.v===null||e.v===undefined)return;
+  var key=k.replace("~","/");raw[key]={v:e.v,ts:e.ts};if(key==="cfg"){g.cfg=e.v;return}var i=key.indexOf("/");if(i<0)return;var gp=key.slice(0,i),id=key.slice(i+1);if(gp!=="cfg"&&g[gp])g[gp][id]=e.v});
+ return{g:g,last:last,raw:raw}}
+function vals(o){return Object.keys(o).map(function(k){return o[k]}).filter(Boolean)}
+function roomStat(rid,node){var d=roomData(node),g=d.g,hs=vals(g.halaqat),sps=vals(g.supervisors),tk=vals(g.tasks).filter(function(x){return x.type!=="tpl"}),
+ vs=vals(g.visits).map(function(v){return{v:v,p:calc(nc(v.cfg),v.s||{}).pct}}),
+ c30=ymd(new Date(Date.now()-29*864e5)),cnt={g:0,y:0,o:0,r:0,n:0};
+ var hl=hs.map(function(h){var mine=vs.filter(function(x){return x.v.hid===h.id}),a=avg1(mine.map(function(x){return x.p}));if(a===null)cnt.n++;else cnt[risk(a).k]++;return{name:h.name||"-",teacher:h.teacher||"",n:mine.length,avg:a}}).sort(function(a,b){return(b.avg===null?-1:b.avg)-(a.avg===null?-1:a.avg)});
+ var sl=sps.map(function(s){return{name:s.name||"-",n:vs.filter(function(x){return x.v.sid?x.v.sid===s.id:(x.v.sup||"")===s.name}).length}}).sort(function(a,b){return b.n-a.n});
+ return{room:rid,hCount:hs.length,sCount:sps.length,vCount:vs.length,tCount:tk.length,tDone:tk.filter(function(x){return x.done&&Object.keys(x.done).length}).length,
+  sumP:sum(vs.map(function(x){return x.p})),avg:avg1(vs.map(function(x){return x.p})),risk:cnt,last:d.last,raw:d.raw,
+  v30:vs.filter(function(x){return(x.v.date||"")>=c30}).length,halaqat:hl,sups:sl,g:g}}
+function totals(rs){var t={rooms:rs.length,h:0,s:0,v:0,t:0,sp:0,act:0},wk=Date.now()-7*864e5;
+ rs.forEach(function(r){t.h+=r.hCount;t.s+=r.sCount;t.v+=r.vCount;t.t+=r.tCount;t.sp+=r.sumP;if(r.last>wk)t.act++});
+ t.avg=t.v?Math.round(t.sp/t.v*10)/10:null;return t}
+function crcT(){var t=[],c,n,k;for(n=0;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t}
+var CRC=null;
+function crc32(u){if(!CRC)CRC=crcT();var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function zipMake(files){var te=new TextEncoder(),parts=[],cen=[],off=0,dt=new Date(),dd=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate(),tm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1);
+ files.forEach(function(f){var nb=te.encode(f.n),crc=crc32(f.d),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dd,true);h.setUint32(14,crc,true);h.setUint32(18,f.d.length,true);h.setUint32(22,f.d.length,true);h.setUint16(26,nb.length,true);h.setUint16(28,0,true);
+  parts.push(new Uint8Array(h.buffer),nb,f.d);
+  var c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dd,true);c.setUint32(16,crc,true);c.setUint32(20,f.d.length,true);c.setUint32(24,f.d.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+f.d.length});
+ var cs=0;cen.forEach(function(x){cs+=x.length});var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:"application/zip"})}
+function getStatic(){if(AD.files)return Promise.resolve(AD.files.slice());
+ return Promise.all(["index.html","sw.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"].map(function(n){return fetch(n,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){return{n:n,d:new Uint8Array(b)}})})).then(function(fs){AD.files=fs;return fs.slice()})}
+function buildExport(){var snap={app:"جودة الحلقات",exportedAt:new Date().toISOString(),adminRoom:P.room,rooms:{}};
+ AD.rooms.forEach(function(r){snap.rooms[r.room]={m:r.raw}});
+ var js="window.JH_SNAPSHOT="+JSON.stringify(snap)+";\n",sq=++AD.seq,d=new Date();
+ getStatic().then(function(fs){if(sq!==AD.seq)return;fs.push({n:"snapshot.js",d:new TextEncoder().encode(js)});AD.zip=zipMake(fs);AD.size=AD.zip.size;AD.zipErr="";
+  AD.fname="جودة-الحلقات-"+ymd(d)+"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".zip";if(P.adm&&!inputFocused())renderAdmin()
+ }).catch(function(){AD.zipErr="تعذّر تجهيز الملف. افتح البرنامج من رابطه على الإنترنت (Vercel) وليس من ملف على الجهاز.";if(P.adm&&!inputFocused())renderAdmin()})}
+function inputFocused(){var a=document.activeElement;return!!a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT")}
+function adminLoad(silent){if(AD.loading)return;AD.loading=true;if(!silent){AD.err="";renderAdmin()}
+ getAdmin(function(adm){if(adm!==P.room){AD.loading=false;P.adm=0;P.room="";lsSet();toast("تغيّر رقم الإدارة — أدخل الرقم الجديد");location.hash="#setup";render();return}
+  fetch(fbase()+"/jh-rooms.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){
+   d=d||{};var rs=[];Object.keys(d).forEach(function(k){var n=d[k];if(!n||!n.m)return;rs.push(roomStat(k,n))});
+   rs.sort(function(a,b){return b.last-a.last});AD.rooms=rs;AD.tot=totals(rs);AD.err="";AD.at=Date.now();buildExport()
+  }).catch(function(e){AD.err=(e===401||e===403)?"قواعد Firebase تمنع قراءة كل الغرف. اسمح بالقراءة على المسار jh-rooms من Firebase Console ← Realtime Database ← Rules.":"تعذّر تحميل البيانات — تأكد من الاتصال ثم اضغط تحديث"}).then(function(){AD.loading=false;if(P.adm&&!(silent&&inputFocused()))renderAdmin()})})}
+function ago(ts){if(!ts)return"—";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"الآن";if(m<60)return"قبل "+m+" دقيقة";var h=Math.floor(m/60);if(h<24)return"قبل "+h+" ساعة";var d=Math.floor(h/24);if(d<31)return"قبل "+d+" يوم";return fmt(ymd(new Date(ts)))}
+function pcx(p){return p===null||p===undefined?'<span class="pc" style="color:var(--mt)">—</span>':pcd(p)}
+function vAdmin(){var t=AD.tot,h='<main><div class="card hero"><h2>🛡️ إدارة الغرف</h2><p>غرفة الإدارة رقم '+esc(P.room)+(AD.at?" · آخر تحديث "+ago(AD.at):"")+'</p><div class="g2"><button class="btn" data-act="ad_ref">'+(AD.loading?"جارٍ التحديث…":"تحديث الآن")+'</button><button class="btn alt" style="color:#fff;border-color:#fff" data-act="ad_exit">خروج</button></div></div>';
+ if(AD.err)h+='<div class="card"><b style="color:var(--bad)">'+esc(AD.err)+'</b></div>';
+ if(t){h+='<div class="g3" style="margin-bottom:12px"><div class="card stat"><b>'+t.rooms+'</b><span>غرفة</span></div><div class="card stat"><b>'+t.h+'</b><span>حلقة</span></div><div class="card stat"><b>'+t.s+'</b><span>مشرف</span></div></div>'+
+  '<div class="g3" style="margin-bottom:12px"><div class="card stat"><b>'+t.v+'</b><span>زيارة</span></div><div class="card stat"><b>'+(t.avg===null?"—":t.avg+"%")+'</b><span>متوسط النتائج</span></div><div class="card stat"><b>'+t.act+'</b><span>نشطة (٧ أيام)</span></div></div>'}
+ else if(!AD.err)h+='<div class="empty">جارٍ تحميل الغرف…</div>';
+ if(AD.rooms)h+='<div class="card"><h3>📦 ملف البرنامج مع البيانات (ZIP)</h3><p class="note" style="margin-top:0">نفس ملف البرنامج الذي ترفعه على Vercel، وفيه كل بيانات كل الغرف (الحلقات والزيارات والمشرفين والمهام والبنود). ارفعه على Vercel يشتغل بكل المعلومات، ويُبنى من أحدث بيانات عند كل تحديث (تلقائياً كل ٣٠ ثانية). يحوي كلمات مرور مشفّرة فاحتفظ به عندك. أرسله لي لأطوّر عليه.</p>'+
+  (AD.zip?'<div class="hi" style="margin-bottom:10px"><small>'+esc(AD.fname)+'</small><small>'+Math.max(1,Math.round(AD.size/1024))+' KB</small></div><div class="g2"><button class="btn" data-act="ad_dl">تنزيل الملف</button><button class="btn alt" data-act="ad_sh">مشاركة الملف</button></div>':(AD.zipErr?'<b style="color:var(--bad)">'+esc(AD.zipErr)+'</b>':'<div class="empty" style="padding:8px">جارٍ تجهيز الملف…</div>'))+'</div>';
+ if(AD.rooms){if(!AD.rooms.length)h+='<div class="empty">لا توجد غرف بعد</div>';
+  AD.rooms.forEach(function(r){var op=AD.open===r.room;
+   h+='<div class="card"><div class="hi"><div><b dir="ltr" style="font-size:19px">'+esc(r.room)+'</b> <small>غرفة</small><br><small>آخر نشاط: '+ago(r.last)+' · زيارات آخر ٣٠ يوم: '+r.v30+'</small></div>'+pcx(r.avg)+'</div>'+
+   '<div class="g4" style="margin-top:10px"><div class="card stat" style="background:var(--bg)"><b>'+r.hCount+'</b><span>حلقة</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.sCount+'</b><span>مشرف</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.vCount+'</b><span>زيارة</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.tDone+'/'+r.tCount+'</b><span>مهام منجزة</span></div></div>'+
+   '<div class="g4" style="margin-top:8px"><div class="rk" style="background:var(--ok)">'+r.risk.g+'<small>مستقرة</small></div><div class="rk" style="background:var(--yl)">'+r.risk.y+'<small>متابعة</small></div><div class="rk" style="background:var(--or)">'+r.risk.o+'<small>عاجلة</small></div><div class="rk" style="background:var(--bad)">'+r.risk.r+'<small>عالية</small></div></div>'+
+   (r.risk.n?'<p class="note" style="margin:8px 0 0">'+r.risk.n+' حلقة بلا زيارات بعد</p>':"")+
+   '<button class="btn alt sm" style="margin-top:10px" data-act="ad_open" data-id="'+esc(r.room)+'">'+(op?"إخفاء التفاصيل":"التفاصيل والإدارة")+'</button>';
+   if(op){h+='<h3 style="margin-top:14px">الحلقات</h3>'+(r.halaqat.length?r.halaqat.map(function(x){return '<div class="hi" style="padding:8px 0;border-top:1px solid var(--ln)"><div><b>'+esc(x.name)+'</b><br><small>'+esc(x.teacher)+' · '+x.n+' زيارة</small></div>'+pcx(x.avg)+'</div>'}).join(""):'<div class="empty" style="padding:8px">لا توجد حلقات</div>')+
+    '<h3 style="margin-top:14px">المشرفون</h3>'+(r.sups.length?r.sups.map(function(x){return '<div class="hi" style="padding:6px 0;border-top:1px solid var(--ln)"><span>'+esc(x.name)+'</span><small>'+x.n+' زيارة</small></div>'}).join(""):'<div class="empty" style="padding:8px">لا يوجد مشرفون</div>')+
+    '<h3 style="margin-top:14px">تغيير رقم هذه الغرفة</h3><p class="note" style="margin-top:0">تنتقل كل بياناتها للرقم الجديد، وعلى المشرفين إدخال الرقم الجديد بعدها.</p><div class="row"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" dir="ltr" data-f="rn" value="'+esc(F.rn||"")+'" placeholder="الرقم الجديد"><button class="btn sm" style="white-space:nowrap" data-act="ad_ren" data-id="'+esc(r.room)+'">تغيير</button></div>'+
+    '<button class="btn del" style="margin-top:6px" data-act="ad_del" data-id="'+esc(r.room)+'">حذف الغرفة وكل بياناتها</button>'}
+   h+='</div>'})}
+ h+='<div class="card"><h3>🔑 رقم غرفة الإدارة</h3><p class="note" style="margin-top:0">الرقم الحالي: <b dir="ltr">'+esc(P.room)+'</b>. اكتب رقماً جديداً (٤ خانات على الأقل) ليصير هو مدخل الإدارة بدل الحالي.</p><div class="row"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" dir="ltr" data-f="nadm" value="'+esc(F.nadm||"")+'" placeholder="الرقم الجديد"><button class="btn sm" style="white-space:nowrap" data-act="ad_nadm">حفظ</button></div></div></main>';
+ return h}
+function renderAdmin(){V.innerHTML=vAdmin();document.getElementById("tabs").style.display="none";setSt("ok","لوحة الإدارة")}
+
+function dlFile(){if(!AD.zip){toast("الملف غير جاهز بعد");return}var u=URL.createObjectURL(AD.zip),a=document.createElement("a");a.href=u;a.download=AD.fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},8000);toast("تم تنزيل الملف")}
+function shareFile(){if(!AD.zip){toast("الملف غير جاهز بعد");return}
+ var f=null;try{f=new File([AD.zip],AD.fname,{type:"application/zip"});if(!(navigator.canShare&&navigator.canShare({files:[f]})))f=null}catch(e){f=null}
+ if(f&&navigator.share)navigator.share({files:[f],title:"جودة الحلقات"}).catch(function(){});else dlFile()}
+function fput(path,body){return fetch(fbase()+path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;return r})}
+function fget(path){return fetch(fbase()+path,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function roomTaken(nw){return fget("/jh-rooms/"+enc(nw)+".json").then(function(x){return!!(x&&x.m)})}
+function delRoom(rid){fput("/jh-rooms/"+enc(rid)+".json",{wipe:Date.now()}).then(function(){AD.open="";adminLoad()}).catch(function(){toast("تعذّر الحذف")})}
+function renRoom(old,nw){getAdmin(function(adm){if(nw===adm){toast("هذا الرقم هو رقم غرفة الإدارة");return}
+ roomTaken(nw).then(function(tk){if(tk){toast("توجد غرفة بهذا الرقم");throw"x"}return fget("/jh-rooms/"+enc(old)+".json")}).then(function(o){if(!o||!o.m)throw 0;return fput("/jh-rooms/"+enc(nw)+".json",{m:o.m})}).then(function(){return fput("/jh-rooms/"+enc(old)+".json",{wipe:Date.now()})}).then(function(){AD.open=nw;F.rn="";toast("تم تغيير رقم الغرفة");adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّر تغيير الرقم")})})}
+function setAdminNo(nw){roomTaken(nw).then(function(tk){if(tk){toast("توجد غرفة عادية بهذا الرقم");throw"x"}return fput("/jh-admin/room.json",nw)}).then(function(){try{localStorage.setItem("jh-admin-room",nw)}catch(e){}P.room=nw;lsSet();F={};toast("تم تغيير رقم الإدارة إلى "+nw);adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّر الحفظ — تأكد من الاتصال")})}
+document.addEventListener("click",function(e){if(!P.adm)return;var a=e.target.closest("[data-act]");if(!a)return;var d=a.dataset,x=d.act;
+ if(x==="ad_ref")adminLoad();
+ else if(x==="ad_exit"){P.adm=0;P.room="";P.me="";lsSet();F={};stopSync();location.hash="#setup";render()}
+ else if(x==="ad_open"){AD.open=AD.open===d.id?"":d.id;F.rn="";renderAdmin()}
+ else if(x==="ad_dl")dlFile();
+ else if(x==="ad_sh")shareFile();
+ else if(x==="ad_del"){var r=null;(AD.rooms||[]).forEach(function(z){if(z.room===d.id)r=z});ask("حذف الغرفة "+d.id+" نهائياً"+(r?" ("+r.hCount+" حلقة، "+r.vCount+" زيارة)":"")+"؟ لا يمكن التراجع، وستُغلق عند كل أجهزتها. نزّل ملف البيانات قبل الحذف.",function(){delRoom(d.id)})}
+ else if(x==="ad_ren"){var nw=digits(F.rn);if(nw.length<4){toast("الرقم الجديد ٤ خانات على الأقل (أرقام أو إنجليزي)");return}if(nw===d.id){toast("هذا هو الرقم الحالي");return}ask("تغيير رقم الغرفة "+d.id+" إلى "+nw+"؟ على كل المشرفين إدخال الرقم الجديد بعد التغيير.",function(){renRoom(d.id,nw)})}
+ else if(x==="ad_nadm"){var n2=digits(F.nadm);if(n2.length<4){toast("الرقم الجديد ٤ خانات على الأقل (أرقام أو إنجليزي)");return}if(n2===P.room){toast("هذا هو الرقم الحالي");return}ask("تغيير رقم غرفة الإدارة إلى "+n2+"؟ سيتوقف الدخول بالرقم القديم ("+P.room+") عند كل الأجهزة.",function(){setAdminNo(n2)})}
+});
+setInterval(function(){if(P.adm&&!document.hidden)adminLoad(true)},30000);
+
 /* ===== الأحداث ===== */
 function live(){var r=calc(F.cfg,F.s),k=risk(r.pct);document.getElementById("sum").textContent=Math.round(r.pct)+"%";document.getElementById("sg").textContent=r.got+"/"+r.max;var e=document.getElementById("rk");e.textContent=k.d;e.style.color=k.c;r.secs.forEach(function(s){var x=document.getElementById("sc_"+s.id);if(x)x.textContent=s.g+"/"+s.m})}
 document.addEventListener("input",function(e){var d=e.target.dataset;
@@ -657,7 +771,7 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
  if(x==="gen"){var r=String(Math.floor(100000+Math.random()*900000));F.room=r;document.getElementById("room").value=r}
  else if(x==="setup"){var rm=(F.room||"").replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"");
   if(rm.length<4){toast("رقم الغرفة ٤ خانات على الأقل (أرقام أو إنجليزي)");return}
-  P.room=rm;P.me="";lsSet();F={};startSync();location.hash="#home";render();toast("تم الدخول")}
+  enterRoom(rm)}
   else if(x==="kind"){if(F.kind!==d.k){F.kind=d.k;F.cfg=cfgOf(d.k);F.s={};F.te="";F.sid="";render()}}
   else if(x==="skind"){F.kind=d.k;render()}
   else if(x==="saves"){if(!(F.name||"").trim()){toast("اكتب اسم المشرف");return}if(!F.kind){toast("اختر الجهة");return}var so={id:F.id,name:F.name.trim(),kind:F.kind};w("supervisors/"+so.id,so);F={};location.hash="#s/"+so.id}
