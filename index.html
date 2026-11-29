@@ -161,7 +161,7 @@ function loadM(){try{M=JSON.parse(localStorage.getItem(mk_())||"{}")||{}}catch(e
   if(legacy.cfg)M.cfg={v:legacy.cfg,ts:1};saveM()}
  var sn=window.JH_SNAPSHOT,sr=sn&&sn.rooms&&sn.rooms[P.room];
  if(sr&&sr.m){Object.keys(sr.m).forEach(function(k){var e=sr.m[k];if(e&&typeof e.ts==="number"&&(!M[k]||e.ts>M[k].ts))M[k]=e});saveM()}
- legacy=null;rebuild();seed();rebuild()}
+ legacy=null;rebuild();seed();seedH();rebuild()}
 function mergeIn(rem){var ch=false;if(!rem)return false;Object.keys(rem).forEach(function(k){var r=rem[k];if(r&&typeof r.ts==="number"&&(!M[k]||r.ts>M[k].ts)){M[k]=r;ch=true}});if(ch){rebuild();saveM();if(!busy[R[0]])render();setTimeout(checkNotify,0);setTimeout(checkEvents,0)}return ch}
 function push(msg){if(FIREBASE_URL){schedule();return}if(isHost)conns.forEach(function(c){try{c.send(msg)}catch(e){}});else if(hostConn&&hostConn.open){try{hostConn.send(msg)}catch(e){}}}
 function w(p,v){var e={v:v===null||v===undefined?null:JSON.parse(JSON.stringify(v)),ts:Date.now()},o={};o[p]=e;M[p]=e;rebuild();saveM();push({t:"state",m:o})}
@@ -177,6 +177,8 @@ function cloudSync(){
   if(seen===null){try{localStorage.setItem(wk,String(wp))}catch(e){}}else if(wp>(+seen||0)){doWipe(wp);return "wiped"}
   var rem={};Object.keys(d||{}).forEach(function(k){var e=d[k];if(e&&typeof e.ts==="number")rem[k.replace("~","/")]={v:e.v===undefined?null:e.v,ts:e.ts}});
   mergeIn(rem);
+  /* غرفة جديدة كلياً (لا بيانات لها في السحابة): تُعلَّم لتأخذ حلقات المجمع الثابتة. الغرف القديمة لا تتغير أبداً */
+  if(!Object.keys(d).length&&!M["meta/fx"]&&!Object.keys(S.halaqat).length&&!Object.keys(S.visits).length){M["meta/fx"]={v:1,ts:Date.now()};seedH();rebuild();saveM()}
   var up={},n=0;Object.keys(M).forEach(function(k){var r=rem[k];if(!r||M[k].ts>r.ts){up[k.replace("/","~")]=M[k];n++}});
   if(!n)return;
   return fetch(curl(),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(up)}).then(function(r){if(!r.ok)throw 0});
@@ -333,8 +335,8 @@ function vHalaqa(id){var h=S.halaqat[id];if(!h)return '<main><div class="empty">
   (kv.length?'<div class="bars">'+kv.slice(0,10).reverse().map(function(v){var p=vp(v);return '<div class="bar">'+Math.round(p)+'<i style="height:'+Math.max(p*.8,3)+'%;background:'+risk(p).c+'"></i></div>'}).join("")+'</div><div style="margin-top:10px">'+kv.map(function(v){var p=vp(v);return '<a href="#v/'+v.id+'" class="hi" style="text-decoration:none;color:inherit;padding:8px 0;border-top:1px solid var(--ln)"><div><b>'+fmt(v.date)+'</b><br><small>المشرف: '+esc(v.sup||"-")+' · '+risk(p).d+'</small></div>'+pcb(p)+'</a>'}).join("")+'</div>':'<div class="empty" style="padding:8px">لا توجد زيارات من '+KINDS[k].n+' لهذه الحلقة بعد</div>')+'</div>'}).join("");
  return '<main>'+top+secs+'</main>'}
 
-function vHedit(id){var n=id==="new";if(!F.hid||F.hid!==id){F=n?{hid:id,id:uid(),name:"",teacher:"",count:"",note:""}:Object.assign({hid:id},S.halaqat[id]||{})}
- return '<main><div class="card"><h3>'+(n?"إضافة حلقة":"تعديل الحلقة")+'</h3><label class="f">اسم الحلقة</label><input type="text" data-f="name" value="'+esc(F.name)+'"><label class="f">اسم المعلم</label><input type="text" data-f="teacher" value="'+esc(F.teacher)+'"><label class="f">عدد الطلاب</label><input type="number" inputmode="numeric" min="0" data-f="count" value="'+esc(F.count)+'"><label class="f">ملاحظات (اختياري)</label><textarea rows="2" data-f="note">'+esc(F.note)+'</textarea><button class="btn" data-act="saveh">حفظ</button>'+(n?"":'<button class="btn del" style="margin-top:10px" data-act="delh" data-id="'+id+'">حذف الحلقة</button>')+'</div></main>'}
+function vHedit(id){var n=id==="new",fx=!n&&cxFixed(id);if(!F.hid||F.hid!==id){F=n?{hid:id,id:uid(),name:"",teacher:"",count:"",note:""}:Object.assign({hid:id},S.halaqat[id]||{})}
+ return '<main><div class="card"><h3>'+(n?"إضافة حلقة":"تعديل الحلقة")+'</h3><label class="f">اسم الحلقة</label><input type="text" data-f="name" value="'+esc(F.name)+'"'+(fx?' readonly':'')+'><label class="f">اسم المعلم</label><input type="text" data-f="teacher" value="'+esc(F.teacher)+'"'+(fx?' readonly':'')+'>'+(fx?'<p class="note" style="margin:6px 0 0">🔒 حلقة ثابتة في المجمع: الاسم والمعلم يُعدَّلان من لوحة الإدارة.</p>':'')+'<label class="f">عدد الطلاب</label><input type="number" inputmode="numeric" min="0" data-f="count" value="'+esc(F.count)+'"><label class="f">ملاحظات (اختياري)</label><textarea rows="2" data-f="note">'+esc(F.note)+'</textarea><button class="btn" data-act="saveh">حفظ</button>'+(n||fx?"":'<button class="btn del" style="margin-top:10px" data-act="delh" data-id="'+id+'">حذف الحلقة</button>')+'</div></main>'}
 
 function itemRow(i,val){return '<div class="it"><div class="q"><span>'+esc(i.t)+'</span><span class="v" id="v_'+i.id+'">'+val+'/'+i.max+'</span></div><input type="range" min="0" max="'+i.max+'" step="'+i.step+'" value="'+val+'" data-k="'+i.id+'" aria-label="'+esc(i.t)+'"></div>'}
 function vNew(hid,kind,sid,tid){var hs=hList();if(!F.vid){var kk=ak().indexOf(kind)>=0?kind:(ak().length===1?ak()[0]:"");F={vid:1,id:uid(),hid:hid||"",date:today(),sid:ME().id,tid:tid||"",s:{},note:"",dec:"",te:"",kind:kk,cfg:null};if(kk)F.cfg=cfgOf(kk)}
@@ -400,7 +402,19 @@ function seed(){cxList().forEach(function(d){var k="supervisors/"+d.id,ex=null;O
   else if(!ex.role){M["supervisors/"+ex.id]={v:Object.assign({},ex,{role:d.role,ent:ex.kind||"both",pw:ex.pw||hp(ex.id,"1111")}),ts:Date.now()}}return}
  if(M[k])return;M[k]={v:{id:d.id,name:d.name,role:d.role,ent:d.ent||"both",pw:d.pw||hp(d.id,"1111"),cxv:d.v||0},ts:1}});saveM()}
 function fpatch(path,body){return fetch(fbase()+path,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;return r})}
-function refreshCx(){if(!FIREBASE_URL||!P.room||P.adm)return;var c=P.cx||CXMAIN;fget("/jh-admin/cx/"+enc(c)+"/sups.json").then(function(d){var l=Object.keys(d||{}).map(function(k){return d[k]}).filter(function(x){return x&&x.id&&x.name&&ROLES[x.role]});var j=JSON.stringify(l);try{if(localStorage.getItem("jh-cxs-"+c)===j)return;localStorage.setItem("jh-cxs-"+c,j)}catch(e){return}seed();rebuild();saveM();if(!busy[R[0]])render()}).catch(function(){})}
+function cxHals(){var c=P.cx||CXMAIN,l=null;try{l=JSON.parse(localStorage.getItem("jh-cxh-"+c))}catch(e){}return Array.isArray(l)?l:[]}
+function fxOn(){var e=M["meta/fx"];return !!(e&&e.v)}
+function cxFixed(id){return fxOn()&&cxHals().some(function(x){return x.id===id})}
+/* الحلقات الثابتة للمجمع: تُضاف تلقائياً لكل غرفة تتبع المجمع، وتتحدّث أسماء المعلمين من لوحة الإدارة */
+function seedH(){if(!fxOn())return false;var ch=false,now=Date.now();cxHals().forEach(function(d){var k="halaqat/"+d.id,e=M[k],cur=e&&e.v;
+ if(!cur){M[k]={v:{id:d.id,name:d.name,teacher:d.teacher||"",count:d.count||"",note:d.note||"",cxv:d.v||0},ts:(e&&typeof e.ts==="number"&&e.ts>1)?now:1};ch=true;return}
+ if((cur.cxv||0)<(d.v||0)){M[k]={v:Object.assign({},cur,{name:d.name,teacher:d.teacher||"",cxv:d.v||0}),ts:now};ch=true}});if(ch)saveM();return ch}
+function refreshCx(){if(!FIREBASE_URL||!P.room||P.adm)return;var c=P.cx||CXMAIN;fget("/jh-admin/cx/"+enc(c)+".json").then(function(o){o=o||{};var ch=false;
+ var l=Object.keys(o.sups||{}).map(function(k){return o.sups[k]}).filter(function(x){return x&&x.id&&x.name&&ROLES[x.role]});var j=JSON.stringify(l);
+ try{if(localStorage.getItem("jh-cxs-"+c)!==j){localStorage.setItem("jh-cxs-"+c,j);ch=true}}catch(e){return}
+ var hl=Object.keys(o.hals||{}).map(function(k){return o.hals[k]}).filter(function(x){return x&&x.id&&x.name}),hj=JSON.stringify(hl);
+ try{if(localStorage.getItem("jh-cxh-"+c)!==hj){localStorage.setItem("jh-cxh-"+c,hj);ch=true}}catch(e){}
+ if(!ch)return;seed();var hc=seedH();rebuild();saveM();if(hc)schedule();if(!busy[R[0]])render()}).catch(function(){})}
 function cxAddSup(o){if(!FIREBASE_URL||!P.cx)return;fput("/jh-admin/cx/"+enc(P.cx)+"/sups/"+enc(o.id)+".json",{id:o.id,name:o.name,role:o.role,ent:o.ent||"both",pw:o.pw,v:0}).catch(function(){})}
 function bdg(x){return '<span class="kb adm">'+ROLES[roleOf(x)].n+'</span> <span class="kb old">'+ENTN[entOf(x)]+'</span>'}
 function tList(){return Object.keys(S.tasks).map(function(k){return S.tasks[k]}).filter(function(t){return t&&t.type!=="write"&&t.type!=="tpl"}).sort(function(a,b){return b.ts-a.ts})}
@@ -804,22 +818,38 @@ function cxLoad(){return fget("/jh-admin/cx.json").then(function(d){AD.cx=d||{}}
 function cxName(id){var c=(AD.cx||{})[id];return (c&&c.name)||(id===CXMAIN?CXMAIN_N:"مجمع محذوف")}
 function cxSupsAdm(id){var c=(AD.cx||{})[id]||{},st=c.sups||{},out=id===CXMAIN?SEED.map(function(d){return{id:d[0],name:d[1],role:d[2],ent:"both",base:1}}):[];
  Object.keys(st).forEach(function(k){var x=st[k];if(!x||!x.id)return;var ix=-1;out.forEach(function(b,n){if(b.id===x.id)ix=n});if(ix>=0)out[ix]=Object.assign({},out[ix],x);else out.push(x)});return out}
+function cxHalsAdm(id){var c=(AD.cx||{})[id]||{},st=c.hals||{};return Object.keys(st).map(function(k){return st[k]}).filter(function(x){return x&&x.id&&x.name}).sort(function(a,b){return a.name>b.name?1:-1})}
+function cxHalCard(id){var hs=cxHalsAdm(id),iv=CXF["imp_"+id]===undefined?(id===CXMAIN?"14371":""):CXF["imp_"+id];
+ return '<div style="margin-top:12px;padding:10px;border:1px dashed var(--ln);border-radius:12px"><b>📚 الحلقات الثابتة ('+hs.length+')</b><p class="note" style="margin:4px 0 8px">تُضاف تلقائياً لكل غرفة <b>جديدة</b> تتبع هذا المجمع ولا يحذفها المشرفون. الغرف القديمة لا تتأثر.</p>'+
+ (hs.length?hs.map(function(h){return '<div class="row" style="margin-top:6px"><input type="text" data-cxh="'+esc(id)+'|'+esc(h.id)+'|name" value="'+esc(h.name)+'" placeholder="الحلقة"><input type="text" data-cxh="'+esc(id)+'|'+esc(h.id)+'|teacher" value="'+esc(h.teacher||"")+'" placeholder="المعلم" style="max-width:130px"><button class="btn del sm" data-act="cx_delh" data-id="'+esc(id)+'|'+esc(h.id)+'" aria-label="حذف">✕</button></div>'}).join(""):'<div class="empty" style="padding:8px">لا توجد حلقات ثابتة</div>')+
+ '<div class="row" style="margin-top:10px"><input type="text" data-cxf="hn_'+esc(id)+'" value="'+esc(CXF["hn_"+id]||"")+'" placeholder="اسم حلقة جديدة"><input type="text" data-cxf="ht_'+esc(id)+'" value="'+esc(CXF["ht_"+id]||"")+'" placeholder="المعلم" style="max-width:130px"></div><button class="btn sm" style="margin-top:6px" data-act="cx_addh" data-id="'+esc(id)+'">إضافة حلقة ثابتة</button>'+
+ '<div class="row" style="margin-top:12px"><input type="text" inputmode="numeric" dir="ltr" data-cxf="imp_'+esc(id)+'" value="'+esc(iv)+'" placeholder="رقم الغرفة" style="max-width:120px"><button class="btn alt sm" style="white-space:nowrap" data-act="cx_imp" data-id="'+esc(id)+'">اعتماد حلقات الغرفة كثابتة</button></div></div>'}
 function cxCard(){var ids=[CXMAIN].concat(Object.keys(AD.cx||{}).filter(function(k){return k!==CXMAIN&&AD.cx[k]&&AD.cx[k].name})),ro=Object.keys(ROLES).map(function(k){return[k,ROLES[k].n]});
  function opts(sel){return ro.map(function(r){return '<option value="'+r[0]+'"'+(r[0]===sel?" selected":"")+'>'+r[1]+'</option>'}).join("")}
  return '<div class="card"><h3>🏢 المجمعات والمشرفون</h3><p class="note" style="margin-top:0">كل غرفة جديدة تختار مجمعاً، ويدخلها مشرفوه بالصلاحيات المحددة هنا. تعديل الصلاحية يصل لكل غرف المجمع.</p>'+
  ids.map(function(id){var sp=cxSupsAdm(id);return '<div style="padding:10px 0;border-top:1px solid var(--ln)"><div class="hi"><b>'+esc(cxName(id))+'</b>'+(id===CXMAIN?'<small>الأساسي</small>':'<button class="btn del sm" data-act="cx_delc" data-id="'+esc(id)+'">حذف المجمع</button>')+'</div>'+
   (sp.length?sp.map(function(x){return '<div class="row" style="margin-top:6px"><span style="flex:1">'+esc(x.name)+'</span><select data-cxr="'+esc(id)+'|'+esc(x.id)+'" style="max-width:150px">'+opts(x.role)+'</select>'+(x.base?'':'<button class="btn del sm" data-act="cx_dels" data-id="'+esc(id)+'|'+esc(x.id)+'" aria-label="حذف">✕</button>')+'</div>'}).join(""):'<div class="empty" style="padding:8px">لا يوجد مشرفون</div>')+
   '<div class="row" style="margin-top:10px"><input type="text" data-cxf="n_'+esc(id)+'" value="'+esc(CXF["n_"+id]||"")+'" placeholder="اسم مشرف جديد"><input type="text" dir="ltr" data-cxf="p_'+esc(id)+'" value="'+esc(CXF["p_"+id]||"")+'" placeholder="كلمة المرور (1111)" style="max-width:110px"></div>'+
-  '<div class="row" style="margin-top:6px"><select data-cxf="r_'+esc(id)+'">'+opts(CXF["r_"+id]||"exec")+'</select><button class="btn sm" style="white-space:nowrap" data-act="cx_adds" data-id="'+esc(id)+'">إضافة مشرف</button></div></div>'}).join("")+
+  '<div class="row" style="margin-top:6px"><select data-cxf="r_'+esc(id)+'">'+opts(CXF["r_"+id]||"exec")+'</select><button class="btn sm" style="white-space:nowrap" data-act="cx_adds" data-id="'+esc(id)+'">إضافة مشرف</button></div>'+cxHalCard(id)+'</div>'}).join("")+
  '<div style="padding-top:12px;border-top:1px solid var(--ln)"><label class="f">مجمع جديد</label><div class="row"><input type="text" data-cxf="newc" value="'+esc(CXF.newc||"")+'" placeholder="اسم المجمع"><button class="btn sm" style="white-space:nowrap" data-act="cx_addc">إضافة</button></div></div></div>'}
 document.addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.cxf;if(k)CXF[k]=e.target.value});
 document.addEventListener("change",function(e){var t=e.target,r=t.dataset&&t.dataset.cxr;if(!r||!P.adm)return;var pa=r.split("|"),sp=null;cxSupsAdm(pa[0]).forEach(function(x){if(x.id===pa[1])sp=x});if(!sp)return;var o=Object.assign({},sp,{role:t.value,v:Date.now()});delete o.base;
  fput("/jh-admin/cx/"+enc(pa[0])+"/sups/"+enc(pa[1])+".json",o).then(function(){toast("تم حفظ الصلاحية");cxLoad()}).catch(function(){toast("تعذّر الحفظ")})});
+document.addEventListener("change",function(e){var t=e.target,r=t.dataset&&t.dataset.cxh;if(!r||!P.adm)return;var pa=r.split("|"),cur=null;cxHalsAdm(pa[0]).forEach(function(x){if(x.id===pa[1])cur=x});if(!cur)return;
+ var o=Object.assign({},cur,{v:Date.now()});o[pa[2]]=t.value.trim();if(!o.name){toast("اسم الحلقة مطلوب");return}
+ fput("/jh-admin/cx/"+enc(pa[0])+"/hals/"+enc(pa[1])+".json",o).then(function(){toast("تم الحفظ — يصل لكل غرف المجمع");return cxLoad()}).catch(function(){toast("تعذّر الحفظ")})});
 document.addEventListener("click",function(e){if(!P.adm)return;var a=e.target.closest("[data-act]");if(!a)return;var d=a.dataset,x=d.act;
  if(x==="cx_addc"){var nm=(CXF.newc||"").trim();if(!nm){toast("اكتب اسم المجمع");return}var id="c_"+uid();fput("/jh-admin/cx/"+id+".json",{name:nm}).then(function(){CXF.newc="";toast("تمت إضافة المجمع");return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّرت الإضافة — تأكد من قواعد Firebase")})}
  else if(x==="cx_adds"){var n=(CXF["n_"+d.id]||"").trim();if(!n){toast("اكتب اسم المشرف");return}if(cxSupsAdm(d.id).some(function(z){return z.name===n})){toast("يوجد مشرف بنفس الاسم");return}var sid="s_"+uid(),pw=(CXF["p_"+d.id]||"").trim()||"1111";
   fput("/jh-admin/cx/"+enc(d.id)+"/sups/"+sid+".json",{id:sid,name:n,role:CXF["r_"+d.id]||"exec",ent:"both",pw:hp(sid,pw),v:0}).then(function(){CXF["n_"+d.id]="";CXF["p_"+d.id]="";toast("تمت إضافة المشرف");return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّرت الإضافة")})}
  else if(x==="cx_dels"){var pa=d.id.split("|");ask("إزالة المشرف من المجمع؟ تبقى حساباته في الغرف الحالية.",function(){fput("/jh-admin/cx/"+enc(pa[0])+"/sups/"+enc(pa[1])+".json",null).then(function(){return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّر الحذف")})})}
+ else if(x==="cx_addh"){var hn=(CXF["hn_"+d.id]||"").trim();if(!hn){toast("اكتب اسم الحلقة");return}if(cxHalsAdm(d.id).some(function(z){return z.name===hn})){toast("توجد حلقة بنفس الاسم");return}var hid="h_"+uid();
+  fput("/jh-admin/cx/"+enc(d.id)+"/hals/"+hid+".json",{id:hid,name:hn,teacher:(CXF["ht_"+d.id]||"").trim(),count:"",note:"",v:Date.now()}).then(function(){CXF["hn_"+d.id]="";CXF["ht_"+d.id]="";toast("أُضيفت الحلقة لكل غرف المجمع");return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّرت الإضافة")})}
+ else if(x==="cx_delh"){var ph=d.id.split("|");ask("إزالة الحلقة من الثابتة؟ تبقى في الغرف الحالية ويمكن حذفها منها.",function(){fput("/jh-admin/cx/"+enc(ph[0])+"/hals/"+enc(ph[1])+".json",null).then(function(){return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّر الحذف")})})}
+ else if(x==="cx_imp"){var rm=(CXF["imp_"+d.id]===undefined?(d.id===CXMAIN?"14371":""):CXF["imp_"+d.id]).trim();if(!rm){toast("اكتب رقم الغرفة");return}
+  fget("/jh-rooms/"+enc(rm)+".json").then(function(n){var hs=vals(roomData(n).g.halaqat).filter(function(h){return h&&h.id&&h.name});if(!hs.length){toast("لا توجد حلقات في هذه الغرفة");throw"x"}
+   var up={},now=Date.now();hs.forEach(function(h){up[h.id]={id:h.id,name:h.name,teacher:h.teacher||"",count:h.count||"",note:h.note||"",v:now}});
+   return fpatch("/jh-admin/cx/"+enc(d.id)+"/hals.json",up).then(function(){return hs.length})}).then(function(c){toast("اعتُمدت "+c+" حلقة كثابتة في "+cxName(d.id));return cxLoad()}).then(function(){renderAdmin()}).catch(function(e){if(e!=="x")toast("تعذّر الاستيراد")})}
  else if(x==="cx_delc"){ask("حذف المجمع "+cxName(d.id)+"؟ الغرف التابعة له تبقى لكن بلا مشرفين جدد.",function(){fput("/jh-admin/cx/"+enc(d.id)+".json",null).then(function(){return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّر الحذف")})})}});
 var TRASH_MS=30*864e5;
 function delRoom(rid){fget("/jh-rooms/"+enc(rid)+".json").then(function(o){var m=o&&o.m;if(!m)return;return fput("/jh-admin/trash/"+enc(rid)+".json",{m:m,cx:o.cx||CXMAIN,at:Date.now()})}).then(function(){return fput("/jh-rooms/"+enc(rid)+".json",{wipe:Date.now()})}).then(function(){AD.open="";toast("نُقلت الغرفة إلى سلة المحذوفات (٣٠ يوماً)");adminLoad()}).catch(function(e){toast("تعذّر الحذف"+(e?" ("+e+")":""))})}
@@ -870,8 +900,8 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
   else if(x==="dels"){ask("حذف المشرف؟ تبقى زياراته في السجل.",function(){w("supervisors/"+d.id,null);F={};location.hash="#sups"})}
   else if(x==="vf"){VF=d.k;render()}
   else if(x==="ck"){CK=d.k;render()}
-  else if(x==="saveh"){if(!(F.name||"").trim()){toast("اكتب اسم الحلقة");return}var o={id:F.id,name:F.name.trim(),teacher:(F.teacher||"").trim(),count:F.count,note:F.note||""};w("halaqat/"+o.id,o);F={};location.hash="#h/"+o.id}
- else if(x==="delh"){ask("حذف الحلقة؟ ستبقى زياراتها في السجل العام.",function(){w("halaqat/"+d.id,null);F={};location.hash="#halaqat"})}
+  else if(x==="saveh"){if(!(F.name||"").trim()){toast("اكتب اسم الحلقة");return}var o={id:F.id,name:F.name.trim(),teacher:(F.teacher||"").trim(),count:F.count,note:F.note||"",cxv:F.cxv};w("halaqat/"+o.id,o);F={};location.hash="#h/"+o.id}
+ else if(x==="delh"){if(cxFixed(d.id)){toast("حلقة ثابتة في المجمع، لا تُحذف من الغرفة");return}ask("حذف الحلقة؟ ستبقى زياراتها في السجل العام.",function(){w("halaqat/"+d.id,null);F={};location.hash="#halaqat"})}
  else if(x==="savev"){if(!F.kind){toast("اختر جهة التقييم");return}var h=S.halaqat[F.hid];if(!h){toast("اختر الحلقة");return}var sp=ME();if(!sp||ak().indexOf(F.kind)<0){toast("غير مسموح");return}var s={};F.cfg.sections.forEach(function(c){c.items.forEach(function(i){s[i.id]=+F.s[i.id]||0})});
   var v={id:F.id,kind:F.kind,hid:F.hid,hn:h.name,ht:h.teacher,hc:h.count||"",date:today(),sup:sp.name,sid:sp.id,s:s,note:F.note,dec:F.dec,te:F.kind==="adm"?F.te:"",cfg:JSON.parse(JSON.stringify(F.cfg)),ts:Date.now()};
   w("visits/"+v.id,v);pushTo(Object.keys(S.supervisors).filter(function(i){var x=S.supervisors[i];return x&&ROLES[roleOf(x)].c.perm}),"📝 زيارة جديدة",(sp&&sp.name||"مشرف")+" سجّل زيارة","./index.html#v/"+v.id);var tt=S.tasks[F.tid];if(tt){tt=JSON.parse(JSON.stringify(tt));tt.done=tt.done||{};tt.done[sp.id]={ts:Date.now(),vid:v.id};w("tasks/"+tt.id,tt)}var fu=F.fu&&v.dec&&can("task");F={};if(fu){startFu(v);toast("حدّد تفاصيل مهمة المتابعة");return}location.hash="#v/"+v.id;toast("تم حفظ الزيارة")}
