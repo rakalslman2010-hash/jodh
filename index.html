@@ -551,12 +551,12 @@ function printSup(){if(!can("task"))return;if(SR.s!=="all"&&!S.supervisors[SR.s]
 function sysNote(lines){if(!notifOK()||Notification.permission!=="granted")return;
  var o={body:lines.slice(0,4).join("\n")+(lines.length>4?"\n+ "+(lines.length-4)+" أخرى":""),icon:"icon-192.png",badge:"icon-192.png",tag:"jh-tasks",renotify:true,dir:"rtl",lang:"ar",data:{url:"./index.html#tasks"}},tt="جودة الحلقات — المهام";
  try{if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(tt,o)}).catch(function(){try{new Notification(tt,o)}catch(e){}})}else new Notification(tt,o)}catch(e){}}
-var VAPID_PUB="BOf23SzJ6qIqTsAHd_H3H41l-H3gGBn8gSVbH1Du0RfmnJoZgpHFpJrOSbLsrSBJ-sVz3FoFZMtmyPAFLTOVlBE";
+var VAPID_PUB="BJpJRsdap_Ux8jGxjt-nOppBMCYjgdDWfG86HajrzgwdQ9OaBrrNd9Bw72ibcDaUofB3_LbzeZjOeX5yxtCggDk";
 function u8(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 /* اشتراك Web Push: يصل التنبيه حتى لو التطبيق مغلق (عبر /api/push على Vercel) */
 var PUSHERR="";
 function ensurePush(force){if(P.adm||!P.room||!ME()||!FIREBASE_URL||!notifOK()||Notification.permission!=="granted"||!navigator.serviceWorker||!window.PushManager)return Promise.resolve(false);
- var me=P.me,rm=P.room;return navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription().then(function(sb){return sb||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)})})}).then(function(sb){
+ var me=P.me,rm=P.room;return navigator.serviceWorker.ready.then(function(r){var sub=function(){return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)})};return r.pushManager.getSubscription().then(function(sb){if(!sb)return sub();try{var cu=new Uint8Array(sb.options.applicationServerKey),wn=u8(VAPID_PUB),same=cu.length===wn.length&&cu.every(function(x,i){return x===wn[i]});if(!same)return sb.unsubscribe().then(sub)}catch(e){}return sb})}).then(function(sb){
   var k=sb.endpoint.replace(/[^A-Za-z0-9]/g,"").slice(-40),sig=rm+"|"+me+"|"+k+"|"+today();try{if(!force&&localStorage.getItem("jh-ps")===sig)return true}catch(e){}
   return fput("/jh-admin/push/"+enc(rm)+"/"+enc(me)+"/"+k+".json",JSON.parse(JSON.stringify(sb))).then(function(){PUSHERR="";try{localStorage.setItem("jh-ps",sig)}catch(e){}return true})}).catch(function(e){PUSHERR=String((e&&e.message)||e);return false})}
 /* اختبار التنبيه: يسجّل اشتراك الجهاز ثم يرسل لنفسك تنبيهاً عبر الخادم ويشرح أي عطل */
