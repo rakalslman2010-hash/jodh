@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
     const room = String(b.room || ""), to = Array.isArray(b.to) ? b.to.slice(0, 50).map(String) : [];
     if (!room || !to.length || !process.env.VAPID_PUBLIC || !process.env.VAPID_PRIVATE) return res.status(400).json({ ok: false });
     webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
-    const r = await fetch(DB + "/jh-push/" + encodeURIComponent(room) + ".json");
+    const r = await fetch(DB + "/jh-admin/push/" + encodeURIComponent(room) + ".json");
     const all = (await r.json()) || {};
     const payload = JSON.stringify({ title: String(b.title || "جودة الحلقات").slice(0, 80), body: String(b.body || "").slice(0, 200), url: String(b.url || "./index.html#tasks") });
     const jobs = [];
@@ -16,7 +16,7 @@ module.exports = async (req, res) => {
       const subs = all[uid] || {};
       Object.keys(subs).forEach((k) => {
         jobs.push(webpush.sendNotification(subs[k], payload).catch((e) => {
-          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + "/jh-push/" + encodeURIComponent(room) + "/" + encodeURIComponent(uid) + "/" + k + ".json", { method: "DELETE" });
+          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + "/jh-admin/push/" + encodeURIComponent(room) + "/" + encodeURIComponent(uid) + "/" + k + ".json", { method: "DELETE" });
         }));
       });
     });

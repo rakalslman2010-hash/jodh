@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
     const base = new Date(today + "T00:00:00Z"), ws = new Date(base.getTime() - base.getUTCDay() * 864e5);
     let sent = 0, made = 0;
     for (const room of Object.keys(rooms)) {
-      const [m, subs, stt] = await Promise.all([j("/jh-rooms/" + encodeURIComponent(room) + "/m.json"), j("/jh-push/" + encodeURIComponent(room) + ".json"), j("/jh-pushstate/" + encodeURIComponent(room) + ".json")]);
+      const [m, subs, stt] = await Promise.all([j("/jh-rooms/" + encodeURIComponent(room) + "/m.json"), j("/jh-admin/push/" + encodeURIComponent(room) + ".json"), j("/jh-admin/pushstate/" + encodeURIComponent(room) + ".json")]);
       if (!m) continue;
       /* توليد المهام المتكررة أسبوعياً لهذا الأسبوع (الأحد = 0) دون الحاجة لفتح التطبيق */
       const gen = {};
@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
       const push = (uid, title, body) => Object.keys(subs[uid] || {}).forEach((k) => {
         sent++;
         jobs.push(webpush.sendNotification(subs[uid][k], JSON.stringify({ title, body, url: "./index.html#tasks" })).catch((e) => {
-          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + "/jh-push/" + encodeURIComponent(room) + "/" + encodeURIComponent(uid) + "/" + k + ".json", { method: "DELETE" });
+          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + "/jh-admin/push/" + encodeURIComponent(room) + "/" + encodeURIComponent(uid) + "/" + k + ".json", { method: "DELETE" });
         }));
       });
       Object.keys(m).forEach((key) => {
@@ -59,7 +59,7 @@ module.exports = async (req, res) => {
         });
       });
       await Promise.all(jobs);
-      if (Object.keys(up).length) await j("/jh-pushstate/" + encodeURIComponent(room) + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(up) });
+      if (Object.keys(up).length) await j("/jh-admin/pushstate/" + encodeURIComponent(room) + ".json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(up) });
     }
     res.status(200).json({ ok: true, sent, made });
   } catch (e) { res.status(500).json({ ok: false }); }
