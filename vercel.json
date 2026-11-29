@@ -1,0 +1,17 @@
+{"version":2,
+"builds":[
+{"src":"fn-push.js","use":"@vercel/node"},
+{"src":"fn-cron.js","use":"@vercel/node"},
+{"src":"index.html","use":"@vercel/static"},
+{"src":"sw.js","use":"@vercel/static"},
+{"src":"snapshot.js","use":"@vercel/static"},
+{"src":"manifest.webmanifest","use":"@vercel/static"},
+{"src":"icon-192.png","use":"@vercel/static"},
+{"src":"icon-512.png","use":"@vercel/static"},
+{"src":"apple-touch-icon.png","use":"@vercel/static"}],
+"routes":[
+{"handle":"filesystem"},
+{"src":"/api/push","dest":"/fn-push.js"},
+{"src":"/api/cron","dest":"/fn-cron.js"},
+{"src":"/","dest":"/index.html"}],
+"crons":[{"path":"/api/cron","schedule":"0 6 * * *"}]}

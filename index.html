@@ -79,7 +79,7 @@ nav.tabs a{position:relative}.nb{position:absolute;top:0;left:calc(50% + 6px);ba
 </head>
 <body>
 <div class="app">
-<header class="top"><img src="icon-192.png" alt=""><div><h1>جودة الحلقات</h1><p>الجمعية الخيرية لتحفيظ القرآن الكريم في جلاجل</p></div><span class="chip" id="chip"><i></i><span>محلي</span></span></header>
+<header class="top"><img src="icon-192.png" alt=""><div><h1>جودة الحلقات</h1><p>الجمعية الخيرية لتحفيظ القرآن الكريم في جلاجل</p></div><span class="chip" id="chip"><i></i><span>محلي</span></span><button id="shr" data-act="shr" style="display:none;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;white-space:nowrap">🔗 مشاركة الموقع</button></header>
 <div id="view"></div>
 </div>
 <nav class="tabs" id="tabs"><div>
@@ -109,7 +109,7 @@ function ask(msg,ok){var o=document.createElement("div");o.style.cssText="positi
  o.innerHTML='<div class="card" style="max-width:340px;width:100%;margin:0"><p style="margin:0 0 16px;font-weight:700;line-height:1.7">'+esc(msg)+'</p><div class="g2"><button class="btn del" data-m="y">تأكيد</button><button class="btn alt" data-m="n">إلغاء</button></div></div>';
  o.addEventListener("click",function(e){var m=e.target.dataset.m;if(m||e.target===o){o.remove();if(m==="y"){ok();toast("تم")}}});document.body.appendChild(o)}
 function lsGet(){try{return JSON.parse(localStorage.getItem("jh2"))||{}}catch(e){return{}}}
-function lsSet(){try{localStorage.setItem("jh2",JSON.stringify({room:P.room,name:P.name,me:P.me,adm:P.adm?1:0}))}catch(e){}}
+function lsSet(){try{localStorage.setItem("jh2",JSON.stringify({room:P.room,name:P.name,me:P.me,adm:P.adm?1:0,cx:P.cx||""}))}catch(e){}}
 
 /* ===== البنود الافتراضية (من النموذجين) ===== */
 var TEACH=["التمكن العالي من التسميع ومتابعة النص بدقة (غيباً / نظراً)","القدرة على اكتشاف الأخطاء الفورية ومعالجتها دون تأخير","جودة وسرعة تصحيح أحكام التجويد والأخطاء الجلية والخفية","العدالة والمساواة بين الطلاب في الاهتمام ووقت التسميع","سرعة وحيوية إدارة الحلقة ومنع حدوث أي فراغ أو فوضى","متابعة جميع الطلاب المشاركين والمنتظرين بشكل مستمر","القدرة على ضبط الحلقة وفرض الهيبة بأسلوب تربوي راقٍ","التحفيز والتشجيع الفعال والمناسب لطبيعة ومستوى كل طالب","جودة الخطة اليومية ووضوح الأهداف المرتجاة للدرس","شخصية المعلم القيادية، هيبته، وتأثيره الإيجابي على الطلاب"];
@@ -162,7 +162,7 @@ function loadM(){try{M=JSON.parse(localStorage.getItem(mk_())||"{}")||{}}catch(e
  var sn=window.JH_SNAPSHOT,sr=sn&&sn.rooms&&sn.rooms[P.room];
  if(sr&&sr.m){Object.keys(sr.m).forEach(function(k){var e=sr.m[k];if(e&&typeof e.ts==="number"&&(!M[k]||e.ts>M[k].ts))M[k]=e});saveM()}
  legacy=null;rebuild();seed();rebuild()}
-function mergeIn(rem){var ch=false;if(!rem)return false;Object.keys(rem).forEach(function(k){var r=rem[k];if(r&&typeof r.ts==="number"&&(!M[k]||r.ts>M[k].ts)){M[k]=r;ch=true}});if(ch){rebuild();saveM();if(!busy[R[0]])render();setTimeout(checkNotify,0)}return ch}
+function mergeIn(rem){var ch=false;if(!rem)return false;Object.keys(rem).forEach(function(k){var r=rem[k];if(r&&typeof r.ts==="number"&&(!M[k]||r.ts>M[k].ts)){M[k]=r;ch=true}});if(ch){rebuild();saveM();if(!busy[R[0]])render();setTimeout(checkNotify,0);setTimeout(checkEvents,0)}return ch}
 function push(msg){if(FIREBASE_URL){schedule();return}if(isHost)conns.forEach(function(c){try{c.send(msg)}catch(e){}});else if(hostConn&&hostConn.open){try{hostConn.send(msg)}catch(e){}}}
 function w(p,v){var e={v:v===null||v===undefined?null:JSON.parse(JSON.stringify(v)),ts:Date.now()},o={};o[p]=e;M[p]=e;rebuild();saveM();push({t:"state",m:o})}
 /* ===== حفظ سحابي (Firebase) — كل غرفة تنحفظ بياناتها دائماً ===== */
@@ -218,7 +218,7 @@ function startSync(){
  stopSync();if(ES){ES.close();ES=null}
  if(P.adm){setSt("ok","لوحة الإدارة");return}
  if(!P.room){S={halaqat:{},visits:{},supervisors:{},tasks:{},cfg:nc()};return}
-loadM();
+loadM();refreshCx();
  if(FIREBASE_URL){setSt("","جارٍ الاتصال…");cloudSync();listen();return}
  if(typeof Peer==="undefined"){setSt("err","محفوظ على هذا الجهاز فقط (تعذّر الاتصال)");return}
  setSt("","جارٍ الاتصال بالغرفة…");tryHost();
@@ -362,7 +362,8 @@ function vVisits(){var vs=logList();
  return '<main><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+[["all","الكل"]].concat(ak().map(function(k){return[k,KINDS[k].n]})).map(function(x){return '<button class="btn sm'+(VF===x[0]?"":" alt")+'" data-act="vf" data-k="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+flt+
  (vs.length?vs.map(function(v){var p=vp(v);return '<a class="card hi" href="#v/'+v.id+'"><div><b>'+esc(v.hn)+'</b> '+kb(kd(v))+'<br><small>'+fmt(v.date)+' · '+esc(v.sup||"-")+'</small></div>'+pcb(p)+'</a>'}).join(""):'<div class="empty">لا توجد زيارات في هذا النطاق</div>')+'</main>'}
 
-function vSetup(){if(F.room===undefined)F={room:P.room||""};
+function vSetup(){if(F.room===undefined&&!F.pick)F={room:P.room||""};
+ if(F.pick)return '<main><div class="card"><h3>🏢 اختر المجمع</h3><p class="note" style="margin-top:0">الغرفة <b dir="ltr">'+esc(F.pick.room)+'</b> جديدة. اختر المجمع التابعة له؛ وكل من يدخلها بعد ذلك يدخل على هذا المجمع مباشرة.</p>'+F.pick.list.map(function(c){return '<button class="btn" style="margin-top:8px" data-act="cxpick" data-id="'+esc(c.id)+'">'+esc(c.name)+'</button>'}).join("")+'<button class="btn alt" style="margin-top:12px" data-act="cxback">رجوع</button></div></main>';
  return '<main><div class="card"><h3>🔑 رقم الغرفة</h3><p class="note" style="margin-top:0">اكتب نفس الرقم في كل جهاز لتصيروا غرفة واحدة: نفس الحلقات والزيارات والبنود، وأي تعديل يصل للجميع مباشرة.</p><label class="f">رقم الغرفة</label><div class="row"><input type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" maxlength="24" data-f="room" id="room" dir="ltr" value="'+esc(F.room)+'" placeholder="مثال: 482915"><button class="btn alt sm" data-act="gen" style="white-space:nowrap">رقم عشوائي</button></div><button class="btn" data-act="setup">دخول الغرفة</button></div></main>'}
 
 function vCfg(){var c=S.cfg;if(ak().indexOf(CK)<0)CK=ak()[0];return '<main><p class="note">لكل جهة تقييم بنودها ودرجاتها الخاصة. التعديل يصل لكل المشرفين ويسري على الزيارات الجديدة فقط؛ الزيارات السابقة تحتفظ بنسختها.</p>'+
@@ -388,9 +389,19 @@ function entsAllowed(){var e=entOf(ME());return e==="both"?["adm","edu","both"]:
 function vis(v){var m=ME();if(!m)return true;var k=kd(v);return k==="old"?entOf(m)==="both":ak().indexOf(k)>=0}
 function hp(id,p){var a=3735928559,b=1103547991,t=id+"|"+p;for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return "h"+(4294967296*(2097151&b)+(a>>>0)).toString(36)}
 function pwOk(x,p){return x.pw?x.pw===hp(x.id,p):p==="1111"}
-function seed(){SEED.forEach(function(d){var k="supervisors/"+d[0];if(M[k])return;var ex=null;Object.keys(S.supervisors).forEach(function(i){var x=S.supervisors[i];if(x&&x.name===d[1])ex=x});if(ex&&ex.role)return;
- var o=ex?Object.assign({},ex,{role:d[2],ent:ex.kind||"both"}):{id:d[0],name:d[1],role:d[2],ent:"both",pw:hp(d[0],"1111")};if(!o.pw)o.pw=hp(o.id,"1111");
- M[ex?"supervisors/"+ex.id:k]={v:o,ts:ex?Date.now():1}});saveM()}
+var CXMAIN="c_main",CXMAIN_N="مجمع الشيخ صالح العواد";
+function cxList(){var c=P.cx||CXMAIN,cache=null;try{cache=JSON.parse(localStorage.getItem("jh-cxs-"+c))}catch(e){}
+ if(c!==CXMAIN&&!cache)return[];
+ var out=c===CXMAIN?SEED.map(function(d){return{id:d[0],name:d[1],role:d[2],ent:"both"}}):[];
+ (cache||[]).forEach(function(x){var ix=-1;out.forEach(function(b,n){if(b.id===x.id)ix=n});if(ix>=0)out[ix]=Object.assign({},out[ix],x);else out.push(x)});
+ if(!out.length)out=[{id:"s_karim",name:"عبدالكريم المخيمر",role:"owner",ent:"both"}];return out}
+function seed(){cxList().forEach(function(d){var k="supervisors/"+d.id,ex=null;Object.keys(S.supervisors).forEach(function(i){var x=S.supervisors[i];if(x&&x.name===d.name)ex=x});
+ if(ex){if(d.id!=="s_karim"&&d.v&&(ex.cxv||0)<d.v&&ROLES[d.role]){M["supervisors/"+ex.id]={v:Object.assign({},ex,{role:d.role,ent:d.ent||ex.ent||"both",cxv:d.v}),ts:Date.now()}}
+  else if(!ex.role){M["supervisors/"+ex.id]={v:Object.assign({},ex,{role:d.role,ent:ex.kind||"both",pw:ex.pw||hp(ex.id,"1111")}),ts:Date.now()}}return}
+ if(M[k])return;M[k]={v:{id:d.id,name:d.name,role:d.role,ent:d.ent||"both",pw:d.pw||hp(d.id,"1111"),cxv:d.v||0},ts:1}});saveM()}
+function fpatch(path,body){return fetch(fbase()+path,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;return r})}
+function refreshCx(){if(!FIREBASE_URL||!P.room||P.adm)return;var c=P.cx||CXMAIN;fget("/jh-cx/"+enc(c)+"/sups.json").then(function(d){var l=Object.keys(d||{}).map(function(k){return d[k]}).filter(function(x){return x&&x.id&&x.name&&ROLES[x.role]});var j=JSON.stringify(l);try{if(localStorage.getItem("jh-cxs-"+c)===j)return;localStorage.setItem("jh-cxs-"+c,j)}catch(e){return}seed();rebuild();saveM();if(!busy[R[0]])render()}).catch(function(){})}
+function cxAddSup(o){if(!FIREBASE_URL||!P.cx)return;fput("/jh-cx/"+enc(P.cx)+"/sups/"+enc(o.id)+".json",{id:o.id,name:o.name,role:o.role,ent:o.ent||"both",pw:o.pw,v:0}).catch(function(){})}
 function bdg(x){return '<span class="kb adm">'+ROLES[roleOf(x)].n+'</span> <span class="kb old">'+ENTN[entOf(x)]+'</span>'}
 function tList(){return Object.keys(S.tasks).map(function(k){return S.tasks[k]}).filter(function(t){return t&&t.type!=="write"&&t.type!=="tpl"}).sort(function(a,b){return b.ts-a.ts})}
 function isMine(t){return arr(t.to).indexOf(P.me)>=0}
@@ -404,7 +415,7 @@ function tbadge(t){return '<span class="kb '+(t.type==="visit"?"edu":"adm")+'">'
 function notifOK(){return typeof Notification!=="undefined"}
 function notifCard(){if(!notifOK()||Notification.permission==="granted")return"";
  if(Notification.permission==="denied")return '<div class="card"><b>التنبيهات متوقفة</b><p class="note" style="margin:4px 0 0">فعّلها من إعدادات المتصفح أو الجهاز لهذا التطبيق كي تصلك تنبيهات المهام.</p></div>';
- return '<div class="card"><b>🔔 تنبيهات المهام</b><p class="note" style="margin:4px 0 10px">فعّلها ليصلك تنبيه عند وصول مهمة جديدة أو عند بدء وقت مهمة لم تنتهِ منها.</p><button class="btn sm" data-act="notif">تفعيل التنبيهات</button></div>'}
+ return '<div class="card"><b>🔔 تنبيهات المهام</b><p class="note" style="margin:4px 0 10px">فعّلها ليصلك تنبيه عند وصول مهمة جديدة، أو بدء وقت مهمة، أو تنفيذ مهمة أسندتها لغيرك، أو زيارة جديدة.</p><button class="btn sm" data-act="notif">تفعيل التنبيهات</button></div>'}
 function taskCard(){var n=pendingN(),l=lateN();return '<a class="card hi" href="#tasks"'+(n?' style="border-color:var(--or)"':"")+'><div><b>مهامي</b><br><small>'+(n?n+" مهمة بانتظار التنفيذ"+(l?" · "+l+" متأخرة":""):"لا توجد مهام معلّقة")+'</small></div><span style="color:'+(n?"var(--or)":"var(--mt)")+';font-weight:800;font-size:20px">'+n+'</span></a>'+notifCard()}
 function taskRow(t){var me=isMine(t),dn=me&&doneOf(t,P.me),a=arr(t.to),pg=a.filter(function(x){return doneOf(t,x)}).length+"/"+a.length,st,col;
  if(!me){st=pg;col="var(--mt)"}else if(dn){st="منفّذة ✓";col="var(--ok)"}else if(!started(t)){st="تبدأ "+fmt(t.start);col="var(--mt)"}else if(late(t)){st="متأخرة";col="var(--bad)"}else{st="قيد التنفيذ";col="var(--or)"}
@@ -540,6 +551,28 @@ function printSup(){if(!can("task"))return;if(SR.s!=="all"&&!S.supervisors[SR.s]
 function sysNote(lines){if(!notifOK()||Notification.permission!=="granted")return;
  var o={body:lines.slice(0,4).join("\n")+(lines.length>4?"\n+ "+(lines.length-4)+" أخرى":""),icon:"icon-192.png",badge:"icon-192.png",tag:"jh-tasks",renotify:true,dir:"rtl",lang:"ar",data:{url:"./index.html#tasks"}},tt="جودة الحلقات — المهام";
  try{if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(tt,o)}).catch(function(){try{new Notification(tt,o)}catch(e){}})}else new Notification(tt,o)}catch(e){}}
+var VAPID_PUB="BOf23SzJ6qIqTsAHd_H3H41l-H3gGBn8gSVbH1Du0RfmnJoZgpHFpJrOSbLsrSBJ-sVz3FoFZMtmyPAFLTOVlBE";
+function u8(b){var p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/")),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+/* اشتراك Web Push: يصل التنبيه حتى لو التطبيق مغلق (عبر /api/push على Vercel) */
+function ensurePush(){if(P.adm||!P.room||!ME()||!FIREBASE_URL||!notifOK()||Notification.permission!=="granted"||!navigator.serviceWorker||!window.PushManager)return;
+ var me=P.me,rm=P.room;navigator.serviceWorker.ready.then(function(r){return r.pushManager.getSubscription().then(function(sb){return sb||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID_PUB)})})}).then(function(sb){
+  var k=sb.endpoint.replace(/[^A-Za-z0-9]/g,"").slice(-40),sig=rm+"|"+me+"|"+k;try{if(localStorage.getItem("jh-ps")===sig)return}catch(e){}
+  return fput("/jh-push/"+enc(rm)+"/"+enc(me)+"/"+k+".json",JSON.parse(JSON.stringify(sb))).then(function(){try{localStorage.setItem("jh-ps",sig)}catch(e){}})}).catch(function(){})}
+function pushTo(ids,title,body,url){ids=arr(ids).filter(function(x){return x&&x!==P.me});if(!ids.length||!P.room||!/^https?:/.test(location.protocol))return;
+ try{fetch("/api/push",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({room:P.room,to:ids,title:title,body:body,url:url||"./index.html#tasks"})}).catch(function(){})}catch(e){}}
+function sysNote2(tt,lines,url){if(!notifOK()||Notification.permission!=="granted")return;
+ var o={body:lines.slice(0,4).join("\n")+(lines.length>4?"\n+ "+(lines.length-4)+" أخرى":""),icon:"icon-192.png",badge:"icon-192.png",tag:"jh-ev",renotify:true,dir:"rtl",lang:"ar",data:{url:url||"./index.html"}};
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.ready){navigator.serviceWorker.ready.then(function(r){r.showNotification(tt,o)}).catch(function(){try{new Notification(tt,o)}catch(e){}})}else new Notification(tt,o)}catch(e){}}
+/* تنبيهات الأحداث: تنفيذ مهمة أسندتها، وزيارة جديدة من مشرف آخر */
+function checkEvents(){if(P.adm||!P.room||!ME()||!SYNCED)return;ensurePush();
+ var k="jh-ev-"+P.room+"-"+P.me,st=null,cur={d:{},v:{}},ev=[];
+ try{st=JSON.parse(localStorage.getItem(k))}catch(e){}
+ Object.keys(S.tasks).forEach(function(id){var t=S.tasks[id];if(!t||t.type==="tpl"||t.by!==P.me)return;Object.keys(t.done||{}).forEach(function(u){if(u===P.me)return;var key=id+"|"+u;cur.d[key]=1;if(st&&!st.d[key]){var sp=S.supervisors[u];ev.push("✅ "+(sp?sp.name:"مشرف")+" نفّذ المهمة: "+t.title)}})});
+ if(can("perm"))Object.keys(S.visits).forEach(function(id){var v=S.visits[id];if(!v||v.sid===P.me)return;cur.v[id]=1;if(st&&!st.v[id]){var h=S.halaqat[v.hid];ev.push("📝 زيارة جديدة من "+(v.sup||"مشرف")+(h?" لحلقة "+h.name:""))}});
+ try{localStorage.setItem(k,JSON.stringify(cur))}catch(e){}
+ if(!st||!ev.length)return;
+ try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
+ if(document.hidden)sysNote2("جودة الحلقات",ev,"./index.html#tasks");else toast(ev[0]+(ev.length>1?" (+"+(ev.length-1)+")":""))}
 function fire(ev){var L={new:"مهمة جديدة",start:"حان وقت مهمة",late:"مهمة متأخرة"},C={new:"var(--g)",start:"var(--or)",late:"var(--bad)"};
  try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
  if(document.hidden){sysNote(ev.map(function(z){return L[z.k]+": "+z.t.title}));return}
@@ -582,7 +615,7 @@ function render(){R=(location.hash||"#home").slice(1).split("/");var r=R[0];
  V.innerHTML=h;
  var tab={s:"sups",sedit:"sups",h:"halaqat",hedit:"halaqat",v:"visits",new:"home",cfg:"settings",setup:"settings",login:"settings",t:"tasks",tedit:"tasks",sigs:"settings"}[r]||r;
  document.querySelectorAll("#tabs a").forEach(function(a){a.className=a.dataset.t===tab?"on":""});
- setSt(ST);document.getElementById("tabs").style.display=(r==="setup"||r==="login")?"none":"";var st=document.querySelector("#tabs a[data-t=sups]");if(st)st.style.display=can("sup")?"":"none";var nb=document.getElementById("nb");if(nb){var pn=ME()?pendingN():0;nb.textContent=pn;nb.className="nb"+(pn?" on":"")}setTimeout(checkNotify,0);
+ var sb0=document.getElementById("shr");if(sb0)sb0.style.display=(P.room&&r!=="setup"&&(P.adm||ME()))?"":"none";setSt(ST);document.getElementById("tabs").style.display=(r==="setup"||r==="login")?"none":"";var st=document.querySelector("#tabs a[data-t=sups]");if(st)st.style.display=can("sup")?"":"none";var nb=document.getElementById("nb");if(nb){var pn=ME()?pendingN():0;nb.textContent=pn;nb.className="nb"+(pn?" on":"")}setTimeout(checkNotify,0);
 }
 window.addEventListener("hashchange",function(){var r=location.hash.slice(1).split("/")[0];if(r!=="new"&&r!=="hedit"&&r!=="sedit"&&r!=="setup"&&r!=="tedit"&&r!=="login")F={};window.scrollTo(0,0);render()});
 
@@ -648,7 +681,7 @@ function printCmp(){openDoc(cmpHTML())}
 
 /* ===== غرفة الإدارة (رقمها الافتراضي 4455 ويمكن تغييره من داخلها) ===== */
 var ADMIN_DEF="4455";
-var AD={rooms:null,tot:null,err:"",at:0,loading:false,open:"",zip:null,size:0,seq:0,files:null,zipErr:"",fname:""};
+var AD={trash:[],rooms:null,tot:null,err:"",at:0,loading:false,open:"",zip:null,size:0,seq:0,files:null,zipErr:"",fname:""};
 function fbase(){return FIREBASE_URL.replace(/\/+$/,"")}
 function enc(s){return encodeURIComponent(s)}
 function digits(s){return String(s||"").replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).trim().toLowerCase().replace(/[^a-z0-9_-]/g,"")}
@@ -658,7 +691,15 @@ function getAdmin(cb){var done=false;function fin(v){if(done)return;done=true;cb
  if(!FIREBASE_URL){fin(admCache());return}
  var tm=setTimeout(function(){fin(admCache())},3000);
  fetch(fbase()+"/jh-admin/room.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(v){clearTimeout(tm);var a=(v===null||v===undefined||v==="")?(snapAdm()||ADMIN_DEF):String(v);try{localStorage.setItem("jh-admin-room",a)}catch(e){}fin(a)}).catch(function(){clearTimeout(tm);fin(admCache())})}
-function enterRoom(rm){getAdmin(function(adm){P.adm=rm===adm?1:0;P.room=rm;P.me="";lsSet();F={};AD.rooms=null;AD.err="";AD.open="";startSync();location.hash="#home";render();toast(P.adm?"أهلاً بك في لوحة الإدارة":"تم الدخول")})}
+function enterRoom2(rm,cx){getAdmin(function(adm){P.adm=rm===adm?1:0;P.room=rm;P.cx=cx||CXMAIN;P.me="";lsSet();F={};AD.rooms=null;AD.err="";AD.open="";startSync();location.hash="#home";render();toast(P.adm?"أهلاً بك في لوحة الإدارة":"تم الدخول")})}
+function enterRoom(rm){getAdmin(function(adm){if(rm===adm||!FIREBASE_URL){enterRoom2(rm,P.room===rm?P.cx:"");return}
+ fget("/jh-rooms/"+enc(rm)+".json").then(function(n){n=n||{};if(n.cx||n.m){if(!n.cx)fpatch("/jh-rooms/"+enc(rm)+".json",{cx:CXMAIN}).catch(function(){});enterRoom2(rm,n.cx||CXMAIN);return}
+  return fget("/jh-cx.json").then(function(c){c=c||{};var l=[{id:CXMAIN,name:(c[CXMAIN]&&c[CXMAIN].name)||CXMAIN_N}];Object.keys(c).forEach(function(k){if(k!==CXMAIN&&c[k]&&c[k].name)l.push({id:k,name:c[k].name})});
+   if(l.length<2){fpatch("/jh-rooms/"+enc(rm)+".json",{cx:CXMAIN}).then(function(){enterRoom2(rm,CXMAIN)});return}F.pick={room:rm,list:l};render()})}).catch(function(){enterRoom2(rm,P.room===rm?P.cx:"")})})}
+document.addEventListener("click",function(e){var a=e.target.closest("[data-act]");if(!a)return;var d=a.dataset;
+ if(d.act==="cxpick"&&F.pick){var rm=F.pick.room;fpatch("/jh-rooms/"+enc(rm)+".json",{cx:d.id}).then(function(){enterRoom2(rm,d.id)}).catch(function(){toast("تعذّر الاتصال")})}
+ else if(d.act==="cxback"){delete F.pick;render()}
+ else if(d.act==="shr"){var u=location.href.split("#")[0];if(navigator.share)navigator.share({title:"جودة الحلقات",url:u}).catch(function(){});else{try{navigator.clipboard.writeText(u);toast("تم نسخ رابط الموقع")}catch(x){toast(u)}}}});
 function doWipe(wp){var rn=P.room;try{localStorage.setItem("jh-wipe-"+rn,String(wp));localStorage.removeItem(mk_())}catch(e){}
  M={};rebuild();stopSync();if(ES){ES.close();ES=null}P.room="";P.me="";lsSet();location.hash="#setup";render();toast("تم إغلاق الغرفة "+rn+" من الإدارة — أدخل رقم غرفة")}
 
@@ -689,8 +730,9 @@ function zipMake(files){var te=new TextEncoder(),parts=[],cen=[],off=0,dt=new Da
   cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+f.d.length});
  var cs=0;cen.forEach(function(x){cs+=x.length});var e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
  return new Blob(parts.concat(cen,[new Uint8Array(e.buffer)]),{type:"application/zip"})}
+var EXTRA_FILES=[["package.json", "{\"name\":\"jawdat-halaqat\",\"private\":true,\"dependencies\":{\"web-push\":\"3.6.7\"}}\n"], ["vercel.json", "{\"version\":2,\n\"builds\":[\n{\"src\":\"fn-push.js\",\"use\":\"@vercel/node\"},\n{\"src\":\"fn-cron.js\",\"use\":\"@vercel/node\"},\n{\"src\":\"index.html\",\"use\":\"@vercel/static\"},\n{\"src\":\"sw.js\",\"use\":\"@vercel/static\"},\n{\"src\":\"snapshot.js\",\"use\":\"@vercel/static\"},\n{\"src\":\"manifest.webmanifest\",\"use\":\"@vercel/static\"},\n{\"src\":\"icon-192.png\",\"use\":\"@vercel/static\"},\n{\"src\":\"icon-512.png\",\"use\":\"@vercel/static\"},\n{\"src\":\"apple-touch-icon.png\",\"use\":\"@vercel/static\"}],\n\"routes\":[\n{\"handle\":\"filesystem\"},\n{\"src\":\"/api/push\",\"dest\":\"/fn-push.js\"},\n{\"src\":\"/api/cron\",\"dest\":\"/fn-cron.js\"},\n{\"src\":\"/\",\"dest\":\"/index.html\"}],\n\"crons\":[{\"path\":\"/api/cron\",\"schedule\":\"0 6 * * *\"}]}\n"], ["fn-push.js", "// إرسال تنبيهات Web Push مجاناً من Vercel. المتغيرات: VAPID_PUBLIC و VAPID_PRIVATE (و VAPID_SUBJECT اختياري)\nconst webpush = require(\"web-push\");\nconst DB = (process.env.FIREBASE_URL || \"https://a123-1b8a2-default-rtdb.europe-west1.firebasedatabase.app\").replace(/\\/+$/, \"\");\nmodule.exports = async (req, res) => {\n  if (req.method !== \"POST\") return res.status(405).json({ ok: false });\n  try {\n    const b = typeof req.body === \"string\" ? JSON.parse(req.body) : req.body || {};\n    const room = String(b.room || \"\"), to = Array.isArray(b.to) ? b.to.slice(0, 50).map(String) : [];\n    if (!room || !to.length || !process.env.VAPID_PUBLIC || !process.env.VAPID_PRIVATE) return res.status(400).json({ ok: false });\n    webpush.setVapidDetails(process.env.VAPID_SUBJECT || \"mailto:admin@example.com\", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);\n    const r = await fetch(DB + \"/jh-push/\" + encodeURIComponent(room) + \".json\");\n    const all = (await r.json()) || {};\n    const payload = JSON.stringify({ title: String(b.title || \"جودة الحلقات\").slice(0, 80), body: String(b.body || \"\").slice(0, 200), url: String(b.url || \"./index.html#tasks\") });\n    const jobs = [];\n    to.forEach((uid) => {\n      const subs = all[uid] || {};\n      Object.keys(subs).forEach((k) => {\n        jobs.push(webpush.sendNotification(subs[k], payload).catch((e) => {\n          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + \"/jh-push/\" + encodeURIComponent(room) + \"/\" + encodeURIComponent(uid) + \"/\" + k + \".json\", { method: \"DELETE\" });\n        }));\n      });\n    });\n    await Promise.all(jobs);\n    res.status(200).json({ ok: true, n: jobs.length });\n  } catch (e) { res.status(500).json({ ok: false }); }\n};\n"], ["fn-cron.js", "// يولّد المهام الأسبوعية المتكررة تلقائياً، ويرسل تنبيهات «حان وقت المهمة» و«متأخرة» وهو التطبيق مغلق. يُستدعى من خدمة جدولة مجانية (cron-job.org) كل ساعة تقريباً.\n// المتغيرات: VAPID_PUBLIC و VAPID_PRIVATE و CRON_SECRET (واختيارياً TZ مثل Asia/Riyadh)\nconst webpush = require(\"web-push\");\nconst DB = (process.env.FIREBASE_URL || \"https://a123-1b8a2-default-rtdb.europe-west1.firebasedatabase.app\").replace(/\\/+$/, \"\");\nconst TZ = process.env.TZ_NAME || \"Asia/Riyadh\";\nconst j = (p, o) => fetch(DB + p, o).then((r) => r.json());\nmodule.exports = async (req, res) => {\n  const auth = req.headers.authorization === \"Bearer \" + process.env.CRON_SECRET || (req.query && req.query.key === process.env.CRON_SECRET);\n  if (!process.env.CRON_SECRET || !auth) return res.status(401).json({ ok: false });\n  try {\n    webpush.setVapidDetails(process.env.VAPID_SUBJECT || \"mailto:admin@example.com\", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);\n    const now = new Date(), today = new Intl.DateTimeFormat(\"en-CA\", { timeZone: TZ }).format(now);\n    const hour = +new Intl.DateTimeFormat(\"en-GB\", { timeZone: TZ, hour: \"2-digit\", hour12: false }).format(now);\n    const quiet = false; // التنبيهات تُرسل في كل الأوقات\n    const rooms = (await j(\"/jh-rooms.json?shallow=true\")) || {};\n    const ymd = (d) => d.toISOString().slice(0, 10);\n    const base = new Date(today + \"T00:00:00Z\"), ws = new Date(base.getTime() - base.getUTCDay() * 864e5);\n    let sent = 0, made = 0;\n    for (const room of Object.keys(rooms)) {\n      const [m, subs, stt] = await Promise.all([j(\"/jh-rooms/\" + encodeURIComponent(room) + \"/m.json\"), j(\"/jh-push/\" + encodeURIComponent(room) + \".json\"), j(\"/jh-pushstate/\" + encodeURIComponent(room) + \".json\")]);\n      if (!m) continue;\n      /* توليد المهام المتكررة أسبوعياً لهذا الأسبوع (الأحد = 0) دون الحاجة لفتح التطبيق */\n      const gen = {};\n      Object.keys(m).forEach((key) => {\n        const p = m[key] && m[key].v;\n        if (key.indexOf(\"tasks~\") !== 0 || !p || p.type !== \"tpl\") return;\n        for (let i = 0; i < 4; i++) {\n          const hl = ((p.dm || {})[\"d\" + i] || []).map((x) => m[\"halaqat~\" + x] && m[\"halaqat~\" + x].v).filter(Boolean);\n          if (!hl.length) continue;\n          const ds = ymd(new Date(ws.getTime() + i * 864e5));\n          if (ds < p.from) continue;\n          (p.tt === \"visit\" ? hl.map((h) => [h]) : [hl]).forEach((g) => {\n            const id = \"r_\" + p.id + \"_\" + ds + (p.tt === \"visit\" ? \"_\" + g[0].id : \"\");\n            if (m[\"tasks~\" + id] || (p.skip && p.skip[id])) return;\n            const t = { id, type: p.tt, title: p.title || (\"زيارة \" + g[0].name), desc: p.desc || \"\", hid: g[0].id, hids: g.map((h) => h.id), hn: g.map((h) => h.name).join(\"، \"), kind: p.kind || \"\", to: p.to || [], by: p.by, byn: p.byn, start: ds, due: ds, ts: Date.now(), done: {}, tpl: p.id };\n            gen[\"tasks~\" + id] = { v: t, ts: Date.now() };\n          });\n        }\n      });\n      if (Object.keys(gen).length) { await j(\"/jh-rooms/\" + encodeURIComponent(room) + \"/m.json\", { method: \"PATCH\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify(gen) }); Object.assign(m, gen); made += Object.keys(gen).length; }\n      if (!subs || quiet) continue;\n      const state = stt || {}, up = {}, jobs = [];\n      const push = (uid, title, body) => Object.keys(subs[uid] || {}).forEach((k) => {\n        sent++;\n        jobs.push(webpush.sendNotification(subs[uid][k], JSON.stringify({ title, body, url: \"./index.html#tasks\" })).catch((e) => {\n          if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + \"/jh-push/\" + encodeURIComponent(room) + \"/\" + encodeURIComponent(uid) + \"/\" + k + \".json\", { method: \"DELETE\" });\n        }));\n      });\n      Object.keys(m).forEach((key) => {\n        if (key.indexOf(\"tasks~\") !== 0 || !m[key] || !m[key].v) return;\n        const t = m[key].v;\n        if (t.type === \"tpl\" || !Array.isArray(t.to)) return;\n        t.to.forEach((uid) => {\n          if ((t.done || {})[uid]) return;\n          const sk = (t.id + \"_\" + uid).replace(/[.$#\\[\\]\\/]/g, \"\");\n          const st = state[sk] || {};\n          if (t.start && t.start <= today && !st.s) { up[sk] = Object.assign({}, st, { s: 1 }); push(uid, \"حان وقت مهمة\", t.title); }\n          else if (t.due && t.due < today && st.l !== today) { up[sk] = Object.assign({}, st, { l: today }); push(uid, \"مهمة متأخرة\", t.title); }\n        });\n      });\n      await Promise.all(jobs);\n      if (Object.keys(up).length) await j(\"/jh-pushstate/\" + encodeURIComponent(room) + \".json\", { method: \"PATCH\", headers: { \"Content-Type\": \"application/json\" }, body: JSON.stringify(up) });\n    }\n    res.status(200).json({ ok: true, sent, made });\n  } catch (e) { res.status(500).json({ ok: false }); }\n};\n"]];
 function getStatic(){if(AD.files)return Promise.resolve(AD.files.slice());
- return Promise.all(["index.html","sw.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"].map(function(n){return fetch(n,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){return{n:n,d:new Uint8Array(b)}})})).then(function(fs){AD.files=fs;return fs.slice()})}
+ return Promise.all(["index.html","sw.js","manifest.webmanifest","icon-192.png","icon-512.png","apple-touch-icon.png"].map(function(n){return fetch(n,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){return{n:n,d:new Uint8Array(b)}})})).then(function(fs){EXTRA_FILES.forEach(function(f){fs.push({n:f[0],d:new TextEncoder().encode(f[1])})});AD.files=fs;return fs.slice()})}
 function buildExport(){var snap={app:"جودة الحلقات",exportedAt:new Date().toISOString(),adminRoom:P.room,rooms:{}};
  AD.rooms.forEach(function(r){snap.rooms[r.room]={m:r.raw}});
  var js="window.JH_SNAPSHOT="+JSON.stringify(snap)+";\n",sq=++AD.seq,d=new Date();
@@ -701,8 +743,8 @@ function inputFocused(){var a=document.activeElement;return!!a&&(a.tagName==="IN
 function adminLoad(silent){if(AD.loading)return;AD.loading=true;if(!silent){AD.err="";renderAdmin()}
  getAdmin(function(adm){if(adm!==P.room){AD.loading=false;P.adm=0;P.room="";lsSet();toast("تغيّر رقم الإدارة — أدخل الرقم الجديد");location.hash="#setup";render();return}
   fetch(fbase()+"/jh-rooms.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(function(d){
-   d=d||{};var rs=[];Object.keys(d).forEach(function(k){var n=d[k];if(!n||!n.m)return;rs.push(roomStat(k,n))});
-   rs.sort(function(a,b){return b.last-a.last});AD.rooms=rs;AD.tot=totals(rs);AD.err="";AD.at=Date.now();buildExport()
+   d=d||{};var rs=[];Object.keys(d).forEach(function(k){var n=d[k];if(!n||!n.m)return;var st0=roomStat(k,n);st0.cx=n.cx||CXMAIN;rs.push(st0)});
+   rs.sort(function(a,b){return b.last-a.last});AD.rooms=rs;AD.tot=totals(rs);AD.err="";AD.at=Date.now();buildExport();return trashLoad().then(cxLoad)
   }).catch(function(e){AD.err=(e===401||e===403)?"قواعد Firebase تمنع قراءة كل الغرف. اسمح بالقراءة على المسار jh-rooms من Firebase Console ← Realtime Database ← Rules.":"تعذّر تحميل البيانات — تأكد من الاتصال ثم اضغط تحديث"}).then(function(){AD.loading=false;if(P.adm&&!(silent&&inputFocused()))renderAdmin()})})}
 function ago(ts){if(!ts)return"—";var m=Math.floor((Date.now()-ts)/60000);if(m<1)return"الآن";if(m<60)return"قبل "+m+" دقيقة";var h=Math.floor(m/60);if(h<24)return"قبل "+h+" ساعة";var d=Math.floor(h/24);if(d<31)return"قبل "+d+" يوم";return fmt(ymd(new Date(ts)))}
 function pcx(p){return p===null||p===undefined?'<span class="pc" style="color:var(--mt)">—</span>':pcd(p)}
@@ -711,11 +753,11 @@ function vAdmin(){var t=AD.tot,h='<main><div class="card hero"><h2>🛡️ إد�
  if(t){h+='<div class="g3" style="margin-bottom:12px"><div class="card stat"><b>'+t.rooms+'</b><span>غرفة</span></div><div class="card stat"><b>'+t.h+'</b><span>حلقة</span></div><div class="card stat"><b>'+t.s+'</b><span>مشرف</span></div></div>'+
   '<div class="g3" style="margin-bottom:12px"><div class="card stat"><b>'+t.v+'</b><span>زيارة</span></div><div class="card stat"><b>'+(t.avg===null?"—":t.avg+"%")+'</b><span>متوسط النتائج</span></div><div class="card stat"><b>'+t.act+'</b><span>نشطة (٧ أيام)</span></div></div>'}
  else if(!AD.err)h+='<div class="empty">جارٍ تحميل الغرف…</div>';
- if(AD.rooms)h+='<div class="card"><h3>📦 ملف البرنامج مع البيانات (ZIP)</h3><p class="note" style="margin-top:0">نفس ملف البرنامج الذي ترفعه على Vercel، وفيه كل بيانات كل الغرف (الحلقات والزيارات والمشرفين والمهام والبنود). ارفعه على Vercel يشتغل بكل المعلومات، ويُبنى من أحدث بيانات عند كل تحديث (تلقائياً كل ٣٠ ثانية). يحوي كلمات مرور مشفّرة فاحتفظ به عندك. أرسله لي لأطوّر عليه.</p>'+
+ if(AD.rooms)h+='<div class="card"><h3>📦 ملف البرنامج مع البيانات (ZIP)</h3>'+
   (AD.zip?'<div class="hi" style="margin-bottom:10px"><small>'+esc(AD.fname)+'</small><small>'+Math.max(1,Math.round(AD.size/1024))+' KB</small></div><div class="g2"><button class="btn" data-act="ad_dl">تنزيل الملف</button><button class="btn alt" data-act="ad_sh">مشاركة الملف</button></div>':(AD.zipErr?'<b style="color:var(--bad)">'+esc(AD.zipErr)+'</b>':'<div class="empty" style="padding:8px">جارٍ تجهيز الملف…</div>'))+'</div>';
  if(AD.rooms){if(!AD.rooms.length)h+='<div class="empty">لا توجد غرف بعد</div>';
   AD.rooms.forEach(function(r){var op=AD.open===r.room;
-   h+='<div class="card"><div class="hi"><div><b dir="ltr" style="font-size:19px">'+esc(r.room)+'</b> <small>غرفة</small><br><small>آخر نشاط: '+ago(r.last)+' · زيارات آخر ٣٠ يوم: '+r.v30+'</small></div>'+pcx(r.avg)+'</div>'+
+   h+='<div class="card"><div class="hi"><div><b dir="ltr" style="font-size:19px">'+esc(r.room)+'</b> <small>غرفة · '+esc(cxName(r.cx))+'</small><br><small>آخر نشاط: '+ago(r.last)+' · زيارات آخر ٣٠ يوم: '+r.v30+'</small></div>'+pcx(r.avg)+'</div>'+
    '<div class="g4" style="margin-top:10px"><div class="card stat" style="background:var(--bg)"><b>'+r.hCount+'</b><span>حلقة</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.sCount+'</b><span>مشرف</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.vCount+'</b><span>زيارة</span></div><div class="card stat" style="background:var(--bg)"><b>'+r.tDone+'/'+r.tCount+'</b><span>مهام منجزة</span></div></div>'+
    '<div class="g4" style="margin-top:8px"><div class="rk" style="background:var(--ok)">'+r.risk.g+'<small>مستقرة</small></div><div class="rk" style="background:var(--yl)">'+r.risk.y+'<small>متابعة</small></div><div class="rk" style="background:var(--or)">'+r.risk.o+'<small>عاجلة</small></div><div class="rk" style="background:var(--bad)">'+r.risk.r+'<small>عالية</small></div></div>'+
    (r.risk.n?'<p class="note" style="margin:8px 0 0">'+r.risk.n+' حلقة بلا زيارات بعد</p>':"")+
@@ -723,8 +765,10 @@ function vAdmin(){var t=AD.tot,h='<main><div class="card hero"><h2>🛡️ إد�
    if(op){h+='<h3 style="margin-top:14px">الحلقات</h3>'+(r.halaqat.length?r.halaqat.map(function(x){return '<div class="hi" style="padding:8px 0;border-top:1px solid var(--ln)"><div><b>'+esc(x.name)+'</b><br><small>'+esc(x.teacher)+' · '+x.n+' زيارة</small></div>'+pcx(x.avg)+'</div>'}).join(""):'<div class="empty" style="padding:8px">لا توجد حلقات</div>')+
     '<h3 style="margin-top:14px">المشرفون</h3>'+(r.sups.length?r.sups.map(function(x){return '<div class="hi" style="padding:6px 0;border-top:1px solid var(--ln)"><span>'+esc(x.name)+'</span><small>'+x.n+' زيارة</small></div>'}).join(""):'<div class="empty" style="padding:8px">لا يوجد مشرفون</div>')+
     '<h3 style="margin-top:14px">تغيير رقم هذه الغرفة</h3><p class="note" style="margin-top:0">تنتقل كل بياناتها للرقم الجديد، وعلى المشرفين إدخال الرقم الجديد بعدها.</p><div class="row"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" dir="ltr" data-f="rn" value="'+esc(F.rn||"")+'" placeholder="الرقم الجديد"><button class="btn sm" style="white-space:nowrap" data-act="ad_ren" data-id="'+esc(r.room)+'">تغيير</button></div>'+
-    '<button class="btn del" style="margin-top:6px" data-act="ad_del" data-id="'+esc(r.room)+'">حذف الغرفة وكل بياناتها</button>'}
+    '<button class="btn del" style="margin-top:6px" data-act="ad_del" data-id="'+esc(r.room)+'">حذف الغرفة (إلى سلة المحذوفات)</button>'}
    h+='</div>'})}
+ if(AD.rooms)h+=cxCard();
+ if(AD.trash&&AD.trash.length){h+='<div class="card"><h3>🗑️ سلة المحذوفات</h3><p class="note" style="margin-top:0">تبقى الغرفة المحذوفة ٣٠ يوماً ثم تُحذف تلقائياً، ويمكن استعادتها أو حذفها نهائياً.</p>'+AD.trash.map(function(r){var left=Math.max(0,Math.ceil((TRASH_MS-(Date.now()-r.at))/864e5));return '<div style="padding:10px 0;border-top:1px solid var(--ln)"><div class="hi"><div><b dir="ltr" style="font-size:17px">'+esc(r.room)+'</b> <small>غرفة</small><br><small>'+r.hCount+' حلقة · '+r.sCount+' مشرف · '+r.vCount+' زيارة</small></div><small>باقي '+left+' يوم</small></div><div class="g2" style="margin-top:8px"><button class="btn sm" data-act="ad_rst" data-id="'+esc(r.room)+'">استعادة</button><button class="btn del sm" data-act="ad_purge" data-id="'+esc(r.room)+'">حذف نهائي</button></div></div>'}).join("")+'</div>'}
  h+='<div class="card"><h3>🔑 رقم غرفة الإدارة</h3><p class="note" style="margin-top:0">الرقم الحالي: <b dir="ltr">'+esc(P.room)+'</b>. اكتب رقماً جديداً (٤ خانات على الأقل) ليصير هو مدخل الإدارة بدل الحالي.</p><div class="row"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" dir="ltr" data-f="nadm" value="'+esc(F.nadm||"")+'" placeholder="الرقم الجديد"><button class="btn sm" style="white-space:nowrap" data-act="ad_nadm">حفظ</button></div></div></main>';
  return h}
 function renderAdmin(){V.innerHTML=vAdmin();document.getElementById("tabs").style.display="none";setSt("ok","لوحة الإدارة")}
@@ -736,9 +780,36 @@ function shareFile(){if(!AD.zip){toast("الملف غير جاهز بعد");retu
 function fput(path,body){return fetch(fbase()+path,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw 0;return r})}
 function fget(path){return fetch(fbase()+path,{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()})}
 function roomTaken(nw){return fget("/jh-rooms/"+enc(nw)+".json").then(function(x){return!!(x&&x.m)})}
-function delRoom(rid){fput("/jh-rooms/"+enc(rid)+".json",{wipe:Date.now()}).then(function(){AD.open="";adminLoad()}).catch(function(){toast("تعذّر الحذف")})}
+var CXF={};
+function cxLoad(){return fget("/jh-cx.json").then(function(d){AD.cx=d||{}}).catch(function(){AD.cx=AD.cx||{}})}
+function cxName(id){var c=(AD.cx||{})[id];return (c&&c.name)||(id===CXMAIN?CXMAIN_N:"مجمع محذوف")}
+function cxSupsAdm(id){var c=(AD.cx||{})[id]||{},st=c.sups||{},out=id===CXMAIN?SEED.map(function(d){return{id:d[0],name:d[1],role:d[2],ent:"both",base:1}}):[];
+ Object.keys(st).forEach(function(k){var x=st[k];if(!x||!x.id)return;var ix=-1;out.forEach(function(b,n){if(b.id===x.id)ix=n});if(ix>=0)out[ix]=Object.assign({},out[ix],x);else out.push(x)});return out}
+function cxCard(){var ids=[CXMAIN].concat(Object.keys(AD.cx||{}).filter(function(k){return k!==CXMAIN&&AD.cx[k]&&AD.cx[k].name})),ro=Object.keys(ROLES).map(function(k){return[k,ROLES[k].n]});
+ function opts(sel){return ro.map(function(r){return '<option value="'+r[0]+'"'+(r[0]===sel?" selected":"")+'>'+r[1]+'</option>'}).join("")}
+ return '<div class="card"><h3>🏢 المجمعات والمشرفون</h3><p class="note" style="margin-top:0">كل غرفة جديدة تختار مجمعاً، ويدخلها مشرفوه بالصلاحيات المحددة هنا. تعديل الصلاحية يصل لكل غرف المجمع.</p>'+
+ ids.map(function(id){var sp=cxSupsAdm(id);return '<div style="padding:10px 0;border-top:1px solid var(--ln)"><div class="hi"><b>'+esc(cxName(id))+'</b>'+(id===CXMAIN?'<small>الأساسي</small>':'<button class="btn del sm" data-act="cx_delc" data-id="'+esc(id)+'">حذف المجمع</button>')+'</div>'+
+  (sp.length?sp.map(function(x){return '<div class="row" style="margin-top:6px"><span style="flex:1">'+esc(x.name)+'</span><select data-cxr="'+esc(id)+'|'+esc(x.id)+'" style="max-width:150px">'+opts(x.role)+'</select>'+(x.base?'':'<button class="btn del sm" data-act="cx_dels" data-id="'+esc(id)+'|'+esc(x.id)+'" aria-label="حذف">✕</button>')+'</div>'}).join(""):'<div class="empty" style="padding:8px">لا يوجد مشرفون</div>')+
+  '<div class="row" style="margin-top:10px"><input type="text" data-cxf="n_'+esc(id)+'" value="'+esc(CXF["n_"+id]||"")+'" placeholder="اسم مشرف جديد"><input type="text" dir="ltr" data-cxf="p_'+esc(id)+'" value="'+esc(CXF["p_"+id]||"")+'" placeholder="كلمة المرور (1111)" style="max-width:110px"></div>'+
+  '<div class="row" style="margin-top:6px"><select data-cxf="r_'+esc(id)+'">'+opts(CXF["r_"+id]||"exec")+'</select><button class="btn sm" style="white-space:nowrap" data-act="cx_adds" data-id="'+esc(id)+'">إضافة مشرف</button></div></div>'}).join("")+
+ '<div style="padding-top:12px;border-top:1px solid var(--ln)"><label class="f">مجمع جديد</label><div class="row"><input type="text" data-cxf="newc" value="'+esc(CXF.newc||"")+'" placeholder="اسم المجمع"><button class="btn sm" style="white-space:nowrap" data-act="cx_addc">إضافة</button></div></div></div>'}
+document.addEventListener("input",function(e){var k=e.target.dataset&&e.target.dataset.cxf;if(k)CXF[k]=e.target.value});
+document.addEventListener("change",function(e){var t=e.target,r=t.dataset&&t.dataset.cxr;if(!r||!P.adm)return;var pa=r.split("|"),sp=null;cxSupsAdm(pa[0]).forEach(function(x){if(x.id===pa[1])sp=x});if(!sp)return;var o=Object.assign({},sp,{role:t.value,v:Date.now()});delete o.base;
+ fput("/jh-cx/"+enc(pa[0])+"/sups/"+enc(pa[1])+".json",o).then(function(){toast("تم حفظ الصلاحية");cxLoad()}).catch(function(){toast("تعذّر الحفظ")})});
+document.addEventListener("click",function(e){if(!P.adm)return;var a=e.target.closest("[data-act]");if(!a)return;var d=a.dataset,x=d.act;
+ if(x==="cx_addc"){var nm=(CXF.newc||"").trim();if(!nm){toast("اكتب اسم المجمع");return}var id="c_"+uid();fput("/jh-cx/"+id+".json",{name:nm}).then(function(){CXF.newc="";toast("تمت إضافة المجمع");return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّرت الإضافة — تأكد من قواعد Firebase")})}
+ else if(x==="cx_adds"){var n=(CXF["n_"+d.id]||"").trim();if(!n){toast("اكتب اسم المشرف");return}if(cxSupsAdm(d.id).some(function(z){return z.name===n})){toast("يوجد مشرف بنفس الاسم");return}var sid="s_"+uid(),pw=(CXF["p_"+d.id]||"").trim()||"1111";
+  fput("/jh-cx/"+enc(d.id)+"/sups/"+sid+".json",{id:sid,name:n,role:CXF["r_"+d.id]||"exec",ent:"both",pw:hp(sid,pw),v:0}).then(function(){CXF["n_"+d.id]="";CXF["p_"+d.id]="";toast("تمت إضافة المشرف");return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّرت الإضافة")})}
+ else if(x==="cx_dels"){var pa=d.id.split("|");ask("إزالة المشرف من المجمع؟ تبقى حساباته في الغرف الحالية.",function(){fput("/jh-cx/"+enc(pa[0])+"/sups/"+enc(pa[1])+".json",null).then(function(){return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّر الحذف")})})}
+ else if(x==="cx_delc"){ask("حذف المجمع "+cxName(d.id)+"؟ الغرف التابعة له تبقى لكن بلا مشرفين جدد.",function(){fput("/jh-cx/"+enc(d.id)+".json",null).then(function(){return cxLoad()}).then(function(){renderAdmin()}).catch(function(){toast("تعذّر الحذف")})})}});
+var TRASH_MS=30*864e5;
+function delRoom(rid){fget("/jh-rooms/"+enc(rid)+".json").then(function(o){var m=o&&o.m;if(!m)return;return fput("/jh-trash/"+enc(rid)+".json",{m:m,cx:o.cx||CXMAIN,at:Date.now()})}).then(function(){return fput("/jh-rooms/"+enc(rid)+".json",{wipe:Date.now()})}).then(function(){AD.open="";toast("نُقلت الغرفة إلى سلة المحذوفات (٣٠ يوماً)");adminLoad()}).catch(function(){toast("تعذّر الحذف")})}
+function trashLoad(){return fget("/jh-trash.json").then(function(d){d=d||{};var l=[],now=Date.now();Object.keys(d).forEach(function(k){var n=d[k];if(!n||!n.m)return;if(now-(+n.at||0)>TRASH_MS){fput("/jh-trash/"+enc(k)+".json",null).catch(function(){});return}var st=roomStat(k,{m:n.m});st.at=+n.at||0;st.cx=n.cx||CXMAIN;st.raw_m=n.m;l.push(st)});l.sort(function(a,b){return b.at-a.at});AD.trash=l}).catch(function(){AD.trash=[]})}
+function restoreRoom(rid){var t=null;AD.trash.forEach(function(z){if(z.room===rid)t=z});if(!t)return;getAdmin(function(adm){if(rid===adm){toast("هذا الرقم هو رقم غرفة الإدارة");return}
+ roomTaken(rid).then(function(tk){if(tk){toast("توجد غرفة بهذا الرقم، لا يمكن الاستعادة");throw"x"}return fput("/jh-rooms/"+enc(rid)+".json",{m:t.raw_m||null,cx:t.cx||CXMAIN})}).then(function(){return fput("/jh-trash/"+enc(rid)+".json",null)}).then(function(){toast("تمت استعادة الغرفة");adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّرت الاستعادة")})})}
+function purgeRoom(rid){fput("/jh-trash/"+enc(rid)+".json",null).then(function(){toast("حُذفت نهائياً");adminLoad()}).catch(function(){toast("تعذّر الحذف")})}
 function renRoom(old,nw){getAdmin(function(adm){if(nw===adm){toast("هذا الرقم هو رقم غرفة الإدارة");return}
- roomTaken(nw).then(function(tk){if(tk){toast("توجد غرفة بهذا الرقم");throw"x"}return fget("/jh-rooms/"+enc(old)+".json")}).then(function(o){if(!o||!o.m)throw 0;return fput("/jh-rooms/"+enc(nw)+".json",{m:o.m})}).then(function(){return fput("/jh-rooms/"+enc(old)+".json",{wipe:Date.now()})}).then(function(){AD.open=nw;F.rn="";toast("تم تغيير رقم الغرفة");adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّر تغيير الرقم")})})}
+ roomTaken(nw).then(function(tk){if(tk){toast("توجد غرفة بهذا الرقم");throw"x"}return fget("/jh-rooms/"+enc(old)+".json")}).then(function(o){if(!o||!o.m)throw 0;return fput("/jh-rooms/"+enc(nw)+".json",{m:o.m,cx:o.cx||CXMAIN})}).then(function(){return fput("/jh-rooms/"+enc(old)+".json",{wipe:Date.now()})}).then(function(){AD.open=nw;F.rn="";toast("تم تغيير رقم الغرفة");adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّر تغيير الرقم")})})}
 function setAdminNo(nw){roomTaken(nw).then(function(tk){if(tk){toast("توجد غرفة عادية بهذا الرقم");throw"x"}return fput("/jh-admin/room.json",nw)}).then(function(){try{localStorage.setItem("jh-admin-room",nw)}catch(e){}P.room=nw;lsSet();F={};toast("تم تغيير رقم الإدارة إلى "+nw);adminLoad()}).catch(function(e){if(e!=="x")toast("تعذّر الحفظ — تأكد من الاتصال")})}
 document.addEventListener("click",function(e){if(!P.adm)return;var a=e.target.closest("[data-act]");if(!a)return;var d=a.dataset,x=d.act;
  if(x==="ad_ref")adminLoad();
@@ -746,7 +817,9 @@ document.addEventListener("click",function(e){if(!P.adm)return;var a=e.target.cl
  else if(x==="ad_open"){AD.open=AD.open===d.id?"":d.id;F.rn="";renderAdmin()}
  else if(x==="ad_dl")dlFile();
  else if(x==="ad_sh")shareFile();
- else if(x==="ad_del"){var r=null;(AD.rooms||[]).forEach(function(z){if(z.room===d.id)r=z});ask("حذف الغرفة "+d.id+" نهائياً"+(r?" ("+r.hCount+" حلقة، "+r.vCount+" زيارة)":"")+"؟ لا يمكن التراجع، وستُغلق عند كل أجهزتها. نزّل ملف البيانات قبل الحذف.",function(){delRoom(d.id)})}
+ else if(x==="ad_del"){var r=null;(AD.rooms||[]).forEach(function(z){if(z.room===d.id)r=z});ask("حذف الغرفة "+d.id+" "+(r?" ("+r.hCount+" حلقة، "+r.vCount+" زيارة)":"")+"؟ ستُسجَّل خروج كل الأجهزة المسجلة فيها ولن ترجع إليها، وتنتقل إلى سلة المحذوفات ٣٠ يوماً يمكن خلالها استعادتها أو حذفها نهائياً.",function(){delRoom(d.id)})}
+ else if(x==="ad_rst")ask("استعادة الغرفة "+d.id+" من السلة؟",function(){restoreRoom(d.id)});
+ else if(x==="ad_purge")ask("حذف الغرفة "+d.id+" نهائياً من السلة؟ لا يمكن التراجع.",function(){purgeRoom(d.id)});
  else if(x==="ad_ren"){var nw=digits(F.rn);if(nw.length<4){toast("الرقم الجديد ٤ خانات على الأقل (أرقام أو إنجليزي)");return}if(nw===d.id){toast("هذا هو الرقم الحالي");return}ask("تغيير رقم الغرفة "+d.id+" إلى "+nw+"؟ على كل المشرفين إدخال الرقم الجديد بعد التغيير.",function(){renRoom(d.id,nw)})}
  else if(x==="ad_nadm"){var n2=digits(F.nadm);if(n2.length<4){toast("الرقم الجديد ٤ خانات على الأقل (أرقام أو إنجليزي)");return}if(n2===P.room){toast("هذا هو الرقم الحالي");return}ask("تغيير رقم غرفة الإدارة إلى "+n2+"؟ سيتوقف الدخول بالرقم القديم ("+P.room+") عند كل الأجهزة.",function(){setAdminNo(n2)})}
 });
@@ -782,7 +855,7 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
  else if(x==="delh"){ask("حذف الحلقة؟ ستبقى زياراتها في السجل العام.",function(){w("halaqat/"+d.id,null);F={};location.hash="#halaqat"})}
  else if(x==="savev"){if(!F.kind){toast("اختر جهة التقييم");return}var h=S.halaqat[F.hid];if(!h){toast("اختر الحلقة");return}var sp=ME();if(!sp||ak().indexOf(F.kind)<0){toast("غير مسموح");return}var s={};F.cfg.sections.forEach(function(c){c.items.forEach(function(i){s[i.id]=+F.s[i.id]||0})});
   var v={id:F.id,kind:F.kind,hid:F.hid,hn:h.name,ht:h.teacher,hc:h.count||"",date:today(),sup:sp.name,sid:sp.id,s:s,note:F.note,dec:F.dec,te:F.kind==="adm"?F.te:"",cfg:JSON.parse(JSON.stringify(F.cfg)),ts:Date.now()};
-  w("visits/"+v.id,v);var tt=S.tasks[F.tid];if(tt){tt=JSON.parse(JSON.stringify(tt));tt.done=tt.done||{};tt.done[sp.id]={ts:Date.now(),vid:v.id};w("tasks/"+tt.id,tt)}var fu=F.fu&&v.dec&&can("task");F={};if(fu){startFu(v);toast("حدّد تفاصيل مهمة المتابعة");return}location.hash="#v/"+v.id;toast("تم حفظ الزيارة")}
+  w("visits/"+v.id,v);pushTo(Object.keys(S.supervisors).filter(function(i){var x=S.supervisors[i];return x&&ROLES[roleOf(x)].c.perm}),"📝 زيارة جديدة",(sp&&sp.name||"مشرف")+" سجّل زيارة","./index.html#v/"+v.id);var tt=S.tasks[F.tid];if(tt){tt=JSON.parse(JSON.stringify(tt));tt.done=tt.done||{};tt.done[sp.id]={ts:Date.now(),vid:v.id};w("tasks/"+tt.id,tt)}var fu=F.fu&&v.dec&&can("task");F={};if(fu){startFu(v);toast("حدّد تفاصيل مهمة المتابعة");return}location.hash="#v/"+v.id;toast("تم حفظ الزيارة")}
  else if(x==="delv"){var dv=S.visits[d.id];if(!dv||(dv.sid!==P.me&&!can("perm"))){toast("يمكنك حذف الزيارات التي أجريتها أنت فقط");return}ask("حذف هذه الزيارة نهائياً؟"+(dv.sid!==P.me?" (زيارة المشرف "+(dv.sup||"-")+")":""),function(){var hid=S.visits[d.id].hid;w("visits/"+d.id,null);location.hash="#h/"+hid})}
   else if(x==="rq"){var td=today();if(d.k==="month"){RF.from=td.slice(0,8)+"01";RF.to=td}else if(d.k==="30"){var q=new Date();q.setDate(q.getDate()-29);RF.from=ymd(q);RF.to=td}else{RF.from="";RF.to=""}render()}
   else if(x==="rep"){RF.h=d.id;location.hash="#reports"}
@@ -811,7 +884,7 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
   var old=S.supervisors[F.id]||{};
   if(isN){if(pw.length<4){toast("كلمة المرور ٤ خانات على الأقل");return}if(!grantable(F.role)||entsAllowed().indexOf(F.ent)<0){toast("لا تملك منح هذه الصلاحية");return}}
   else if(isOwner(old)){toast("لا يمكن تعديل مدير النظام");return}
-  var o=Object.assign({},old,{id:F.id,name:nm,ent:F.ent,role:F.role});delete o.kind;if(isN){o.pw=hp(F.id,pw);o.by=m.id}w("supervisors/"+o.id,o);F={};location.hash="#s/"+o.id;toast("تم الحفظ")}
+  var o=Object.assign({},old,{id:F.id,name:nm,ent:F.ent,role:F.role});delete o.kind;if(isN){o.pw=hp(F.id,pw);o.by=m.id}w("supervisors/"+o.id,o);if(isN&&o.role&&o.role!=="exec")cxAddSup(o);F={};location.hash="#s/"+o.id;toast("تم الحفظ")}
  else if(x==="srevoke"){if(!can("perm"))return;var tg=S.supervisors[d.id];if(!tg||isOwner(tg))return;ask("سحب كل صلاحيات "+tg.name+"؟ سيبقى قادراً على تنفيذ المهام المسندة إليه فقط.",function(){var cur=S.supervisors[d.id];if(cur)w("supervisors/"+cur.id,Object.assign({},cur,{role:"exec"}));render()})}
  else if(x==="sdel"){if(!can("perm")||d.id===P.me||isOwner(S.supervisors[d.id]))return;ask("حذف المشرف؟ تبقى زياراته في السجل.",function(){w("supervisors/"+d.id,null);F={};location.hash="#sups"})}
  else if(x==="tf"){TK=d.k;render()}
@@ -823,7 +896,7 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
  else if(x==="sq"){var td2=today();if(d.k==="month"){SR.from=td2.slice(0,8)+"01";SR.to=td2}else if(d.k==="30"||d.k==="week"){var q2=new Date();q2.setDate(q2.getDate()-(d.k==="week"?6:29));SR.from=ymd(q2);SR.to=td2}else{SR.from="";SR.to=""}render()}
  else if(x==="sprep")printSup();
  else if(x==="srep"){if(!can("task"))return;SR.s=d.id;RM="s";location.hash="#reports";render()}
- else if(x==="notif"){if(!notifOK()){toast("على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً ثم فعّل التنبيهات");return}Notification.requestPermission().then(function(p){render();toast(p==="granted"?"تم تفعيل التنبيهات":"لم يتم السماح بالتنبيهات")})}
+ else if(x==="notif"){if(!notifOK()){toast("على الآيفون: أضف التطبيق إلى الشاشة الرئيسية أولاً ثم فعّل التنبيهات");return}Notification.requestPermission().then(function(p){ensurePush();render();toast(p==="granted"?"تم تفعيل التنبيهات":"لم يتم السماح بالتنبيهات")})}
  else if(x==="ttype"){F.type=d.k;render()}
  else if(x==="tkind"){F.kind=d.k;render()}
   else if(x==="trep"){F.rep=d.k;render()}
@@ -839,14 +912,14 @@ document.addEventListener("click",function(e){var a=e.target.closest("[data-act]
    var hl=(F.hids||[]).map(function(i){return S.halaqat[i]}).filter(Boolean);if(ty==="visit"&&!hl.length){toast("اختر حلقة واحدة على الأقل");return}
    if(F.start&&F.due&&F.start>F.due){toast("تاريخ البدء بعد الموعد النهائي");return}
    var groups=ty==="visit"?hl.map(function(h){return[h]}):[hl],n0=0,last="";
-   groups.forEach(function(g){var id=n0?uid():F.id;n0++;var t={id:id,type:ty,title:ti||"زيارة "+g[0].name,desc:(F.desc||"").trim(),hid:g[0]?g[0].id:"",hids:g.map(function(h){return h.id}),hn:g.map(function(h){return h.name}).join("، "),kind:ty==="visit"?F.kind:"",to:F.to.slice(),by:m.id,byn:m.name,start:F.start||"",due:F.due||"",ts:Date.now()+n0,done:{}};last=id;w("tasks/"+id,t)});
+   groups.forEach(function(g){var id=n0?uid():F.id;n0++;var t={id:id,type:ty,title:ti||"زيارة "+g[0].name,desc:(F.desc||"").trim(),hid:g[0]?g[0].id:"",hids:g.map(function(h){return h.id}),hn:g.map(function(h){return h.name}).join("، "),kind:ty==="visit"?F.kind:"",to:F.to.slice(),by:m.id,byn:m.name,start:F.start||"",due:F.due||"",ts:Date.now()+n0,done:{}};last=id;w("tasks/"+id,t);pushTo(t.to,"مهمة جديدة من "+(m.name||""),t.title)});
    F={};location.hash=n0>1?"#tasks":"#t/"+last;toast(n0>1?"تم إنشاء "+n0+" مهمة":"تم إنشاء المهمة")}
- else if(x==="tdone"){var t1=S.tasks[d.id];if(!t1||!isMine(t1))return;t1=JSON.parse(JSON.stringify(t1));t1.done=t1.done||{};t1.done[m.id]={ts:Date.now(),note:(F.tnote||"").trim()};w("tasks/"+t1.id,t1);F={};render();toast("تم التنفيذ")}
+ else if(x==="tdone"){var t1=S.tasks[d.id];if(!t1||!isMine(t1))return;t1=JSON.parse(JSON.stringify(t1));t1.done=t1.done||{};t1.done[m.id]={ts:Date.now(),note:(F.tnote||"").trim()};w("tasks/"+t1.id,t1);pushTo([t1.by],"✅ "+(m.name||"مشرف")+" نفّذ مهمة",t1.title);F={};render();toast("تم التنفيذ")}
  else if(x==="tundo"){var t2=S.tasks[d.id];if(!t2)return;t2=JSON.parse(JSON.stringify(t2));if(t2.done)delete t2.done[m.id];w("tasks/"+t2.id,t2);render()}
  else if(x==="tdel"){ask("حذف المهمة نهائياً؟",function(){var t3=S.tasks[d.id],pp=t3&&t3.tpl&&S.tasks[t3.tpl];if(pp){var p2=JSON.parse(JSON.stringify(pp));p2.skip=p2.skip||{};p2.skip[d.id]=1;w("tasks/"+pp.id,p2)}w("tasks/"+d.id,null);location.hash="#tasks"})}
 });
 
-setInterval(function(){checkNotify()},60000);
+setInterval(function(){checkNotify();checkEvents();refreshCx()},60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkNotify()});
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
 startSync();render();
