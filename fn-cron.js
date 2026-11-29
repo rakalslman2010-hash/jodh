@@ -8,7 +8,7 @@ module.exports = async (req, res) => {
   const auth = req.headers.authorization === "Bearer " + process.env.CRON_SECRET || (req.query && req.query.key === process.env.CRON_SECRET);
   if (!process.env.CRON_SECRET || !auth) return res.status(401).json({ ok: false });
   try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@example.com", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || "mailto:admin@jawdat-halaqat.app", process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
     const now = new Date(), today = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now);
     const hour = +new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).format(now);
     const quiet = false; // التنبيهات تُرسل في كل الأوقات
@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
       const state = stt || {}, up = {}, jobs = [];
       const push = (uid, title, body) => Object.keys(subs[uid] || {}).forEach((k) => {
         sent++;
-        jobs.push(webpush.sendNotification(subs[uid][k], JSON.stringify({ title, body, url: "./index.html#tasks" })).catch((e) => {
+        jobs.push(webpush.sendNotification(subs[uid][k], JSON.stringify({ title, body, url: "./index.html#tasks" }), { TTL: 86400, urgency: "high" }).catch((e) => {
           if (e && (e.statusCode === 404 || e.statusCode === 410)) return fetch(DB + "/jh-admin/push/" + encodeURIComponent(room) + "/" + encodeURIComponent(uid) + "/" + k + ".json", { method: "DELETE" });
         }));
       });
