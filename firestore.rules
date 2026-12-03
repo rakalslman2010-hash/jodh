@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null; }
+    function adm() { return signed() && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    function code() { return get(/databases/$(db)/documents/admins/$(request.auth.uid)).data.code; }
+    function owner() { return adm() && get(/databases/$(db)/documents/adm/$(code())).data.get('o', 0) == 1; }
+    function hid(id) { return id.split('_w')[0]; }
+    function wkk(id) { return id.split('_w')[1]; }
+    function isOpen(id) { return get(/databases/$(db)/documents/config/main).data.get('wk', {}).get(wkk(id), 0) == 1; }
+
+    match /admins/{u} {
+      allow read: if signed() && request.auth.uid == u;
+      allow create, update: if signed() && request.auth.uid == u
+        && exists(/databases/$(db)/documents/adm/$(request.resource.data.code));
+      allow delete: if owner();
+    }
+    match /adm/{c} {
+      allow read: if adm();
+      allow create: if adm() && (request.resource.data.get('o', 0) != 1 || owner());
+      allow delete: if adm() && (resource.data.get('o', 0) != 1 || owner());
+    }
+    match /config/{d} {
+      allow read: if signed();
+      allow write: if adm();
+    }
+    match /halaqat/{id} {
+      allow get: if signed();            // الرمز في الرابط هو السر
+      allow list, write: if adm();
+    }
+    match /scores/{id} {
+      allow get: if signed();
+      allow list, delete: if adm();
+      allow create, update: if adm() || (
+        signed()
+        && exists(/databases/$(db)/documents/halaqat/$(hid(id)))
+        && request.resource.data.tk == hid(id)
+        && request.resource.data.m == wkk(id)
+        && isOpen(id));
+    }
+  }
+}
