@@ -119,7 +119,7 @@ main.dg>div[style*="display:flex"],main.dg>.card:has([data-rf],[data-sr],[data-c
 </head>
 <body>
 <div class="app">
-<header class="top"><img src="icon-192.png" alt=""><div><h1>جودة الحلقات</h1><p>الجمعية الخيرية لتحفيظ القرآن الكريم في جلاجل</p></div><span class="chip" id="chip"><i></i><span>محلي</span></span><button id="shr" data-act="shr" style="display:none;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;white-space:nowrap">🔗 مشاركة الموقع</button></header>
+<header class="top"><img src="icon-192.png" alt=""><div><h1>جودة الحلقات</h1><p>الجمعية الخيرية لتحفيظ القرآن الكريم في جلاجل</p><p id="ver" style="opacity:.6;font-size:11px;margin-top:2px"></p></div><span class="chip" id="chip"><i></i><span>محلي</span></span><button id="shr" data-act="shr" style="display:none;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:99px;padding:5px 11px;font:inherit;font-size:12px;white-space:nowrap">🔗 مشاركة الموقع</button></header>
 <div id="view"></div>
 </div>
 <nav class="tabs" id="tabs"><div>
@@ -1049,6 +1049,9 @@ document.addEventListener("click",function(e){if(e.target.closest&&e.target.clos
 setInterval(function(){try{checkNotify();checkEvents();refreshCx()}catch(e){}},60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkNotify()});
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
+/* رقم النسخة وعرض النافذة (للتشخيص) */
+function verTxt(){var v=document.getElementById("ver");if(v)v.textContent="نسخة الكمبيوتر 3 · عرض النافذة "+window.innerWidth+"px · "+(window.innerWidth>=760?"واجهة الكمبيوتر":"واجهة الجوال")}
+verTxt();window.addEventListener("resize",verTxt);
 /* ===== اختصارات الكمبيوتر ===== */
 document.querySelectorAll("#tabs a").forEach(function(a,i){var k=document.createElement("span");k.className="kk";k.textContent="Alt+"+(i+1);a.appendChild(k)});
 document.addEventListener("keydown",function(e){
