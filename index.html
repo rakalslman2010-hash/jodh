@@ -75,6 +75,45 @@ nav.tabs a.on{color:var(--g)}
 .dfix{background:var(--bg);border:1.5px dashed var(--ln);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700;color:var(--mt)}
 nav.tabs a{position:relative}.nb{position:absolute;top:0;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:10px;min-width:16px;height:16px;line-height:16px;border-radius:99px;padding:0 4px;display:none}.nb.on{display:block}
 @media print{nav.tabs,.sticky,.noprint,body::before,.fab{display:none!important}.card{break-inside:avoid}}
+/* ===== واجهة الكمبيوتر (الجوال يبقى كما هو) ===== */
+.kk,.dk{display:none}
+@media (hover:hover){
+.btn:hover{filter:brightness(1.07)}
+.btn.alt:hover,.btn.del:hover{background:var(--bg)}
+a.card:hover{border-color:var(--g);box-shadow:0 2px 10px rgba(0,0,0,.07)}
+summary:hover{color:var(--g)}
+nav.tabs a:hover{background:var(--bg);color:var(--g)}
+}
+@media (min-width:900px){
+body{padding-inline-start:232px}
+body:has(#tabs[style*="none"]){padding-inline-start:0}
+.app{max-width:1120px;padding:0 24px 48px}
+header.top{margin-top:16px;border-radius:20px;padding:18px 22px}
+header.top h1{font-size:22px}
+main{padding:20px 0}
+main.nm{max-width:780px;margin-inline:auto}
+nav.tabs{top:0;bottom:0;left:auto;right:0;width:232px;padding:14px 12px;border-top:0;border-inline-start:1px solid var(--ln);overflow-y:auto}
+nav.tabs::before{content:"جودة الحلقات";display:block;font-weight:800;font-size:19px;color:var(--g);padding:6px 12px 18px}
+nav.tabs div{flex-direction:column;max-width:none;gap:4px;margin:0}
+nav.tabs a{display:flex;align-items:center;gap:12px;text-align:start;font-size:15px;padding:11px 12px}
+nav.tabs a.on{background:var(--bg)}
+nav.tabs svg{margin:0;width:22px;height:22px;flex:none}
+.nb{position:static!important;margin-inline-start:2px}
+.kk{display:inline-block;margin-inline-start:auto;direction:ltr;font-size:11px;font-weight:500;color:var(--mt);opacity:.8}
+.dk{display:block}
+.toast{bottom:28px}
+.sticky{border-radius:12px;margin-bottom:12px;top:8px}
+.card{padding:18px 20px}
+input[type=text],input[type=password],input[type=date],input[type=number],input[type=url],textarea,select{padding:11px 14px}
+.bars{height:130px}
+}
+@media (min-width:1100px){
+main.dg{column-count:2;column-gap:16px}
+main.dg>.card,main.dg>a.card{break-inside:avoid;-webkit-column-break-inside:avoid}
+main.dg>.hero,main.dg>.card.res,main.dg>.g2,main.dg>.g3,main.dg>.g4,main.dg>.btn,main.dg>.empty,main.dg>.note,main.dg>p,
+main.dg>div[style*="display:flex"],main.dg>.card:has([data-rf],[data-sr],[data-cp],[data-lr]){column-span:all}
+}
+@media print{body{padding:0!important}.app{max-width:none;padding:0}main.dg{column-count:1!important}}
 </style>
 </head>
 <body>
@@ -106,7 +145,7 @@ function sum(a){return a.reduce(function(x,y){return x+y},0)}
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function fmt(d){try{return new Date(d+"T00:00:00").toLocaleDateString("ar-u-ca-gregory",{day:"numeric",month:"long",year:"numeric"})}catch(e){return d}}
 function toast(m){var t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove()},2200)}
-function ask(msg,ok){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px";
+function ask(msg,ok){var o=document.createElement("div");o.className="ovl";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px";
  o.innerHTML='<div class="card" style="max-width:340px;width:100%;margin:0"><p style="margin:0 0 16px;font-weight:700;line-height:1.7">'+esc(msg)+'</p><div class="g2"><button class="btn del" data-m="y">تأكيد</button><button class="btn alt" data-m="n">إلغاء</button></div></div>';
  o.addEventListener("click",function(e){var m=e.target.dataset.m;if(m||e.target===o){o.remove();if(m==="y"){ok();toast("تم")}}});document.body.appendChild(o)}
 function lsGet(){try{return JSON.parse(localStorage.getItem("jh2"))||{}}catch(e){return{}}}
@@ -449,7 +488,7 @@ function vSettings(){var m=ME();return '<main><div class="card"><h3>حسابي</
  (can("hal")?'<a class="card hi" href="#cfg"><div><b>تعديل بنود التقييم</b><br><small>إضافة وحذف وتعديل البنود والدرجات</small></div><span>‹</span></a>':"")+
  (can("perm")?'<a class="card hi" href="#sigs"><div><b>المناصب والتواقيع في التقارير</b><br><small>المدير العام ومدير المجمع وغيرهم، وتحديد ظهورهم في كل تقرير</small></div><span>‹</span></a>':"")+
  notifCard(1)+'<div class="card"><h3>الغرفة</h3><div class="hi"><span>رقم الغرفة</span><b>'+esc(P.room)+'</b></div><div class="hi"><span>الاتصال</span><b>'+esc(TXT||"-")+'</b></div><a class="btn alt" style="margin-top:12px" href="#setup">تغيير الغرفة</a></div>'+
- '<div class="card"><h3>تثبيت التطبيق</h3><p style="margin:0;color:var(--mt);font-size:14px">آيفون: Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».<br>أندرويد: Chrome ← القائمة ⋮ ← «تثبيت التطبيق».</p></div><button class="btn del" data-act="logout">تسجيل الخروج</button></main>'}
+ '<div class="card"><h3>تثبيت التطبيق</h3><p style="margin:0;color:var(--mt);font-size:14px">آيفون: Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».<br>أندرويد: Chrome ← القائمة ⋮ ← «تثبيت التطبيق».<br>الكمبيوتر: Chrome أو Edge ← أيقونة التثبيت ⊕ في شريط العنوان ← «تثبيت» ليفتح كبرنامج مستقل.</p></div><div class="card dk"><h3>اختصارات لوحة المفاتيح</h3><p style="margin:0;color:var(--mt);font-size:14px;line-height:2"><b>Alt + 1 … 7</b> التنقل بين الأقسام<br><b>Alt + N</b> زيارة جديدة<br><b>Ctrl + Enter</b> أو <b>Ctrl + S</b> حفظ النموذج المفتوح<br><b>Enter</b> دخول الغرفة / تسجيل الدخول<br><b>Esc</b> إغلاق النافذة</p></div><button class="btn del" data-act="logout">تسجيل الخروج</button></main>'}
 
 function avgOf(vs){var ps=vs.map(vp);return ps.length?Math.round(sum(ps)/ps.length):0}
 function vSups(){var l=Object.keys(S.supervisors).map(function(k){return S.supervisors[k]}).filter(function(x){return x&&(entOf(x)==="both"||ak().indexOf(entOf(x))>=0)}).sort(function(a,b){return a.name>b.name?1:-1});
@@ -617,7 +656,7 @@ function fire(ev){var L={new:"مهمة جديدة",start:"حان وقت مهمة
  try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
  if(document.hidden){sysNote(ev.map(function(z){return L[z.k]+": "+z.t.title}));return}
  var old=document.getElementById("nmodal");if(old)old.remove();
- var o=document.createElement("div");o.id="nmodal";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:flex;align-items:center;justify-content:center;padding:24px";
+ var o=document.createElement("div");o.id="nmodal";o.className="ovl";o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:110;display:flex;align-items:center;justify-content:center;padding:24px";
  o.innerHTML='<div class="card" style="max-width:360px;width:100%;margin:0;max-height:80vh;overflow:auto"><h3>🔔 تنبيه المهام</h3>'+ev.slice(0,8).map(function(z){return '<div style="padding:8px 0;border-top:1px solid var(--ln)"><span style="color:'+C[z.k]+';font-weight:800;font-size:13px">'+L[z.k]+'</span><br><b>'+esc(z.t.title)+'</b>'+(z.t.hn?'<br><small style="color:var(--mt)">'+esc(z.t.hn)+'</small>':"")+'</div>'}).join("")+(ev.length>8?'<p class="note">+ '+(ev.length-8)+' مهام أخرى</p>':"")+'<div class="g2" style="margin-top:12px"><button class="btn" data-m="go">عرض المهام</button><button class="btn alt" data-m="x">إغلاق</button></div></div>';
  o.addEventListener("click",function(e){var m=e.target.dataset.m;if(m||e.target===o){o.remove();if(m==="go")location.hash="#tasks"}});document.body.appendChild(o)}
 function checkNotify(){if(P.adm||!P.room||!ME()||!SYNCED)return;genTpl();
@@ -645,6 +684,8 @@ function vSigs(){var l=sigList();
  '<button class="btn" data-act="gadd">+ إضافة منصب</button><button class="btn del" style="margin-top:10px" data-act="grst">استعادة المناصب الأصلية</button></main>'}
 
 /* ===== التوجيه ===== */
+var DASH={home:1,halaqat:1,visits:1,tasks:1,sups:1,reports:1,settings:1};
+function layoutTag(r){var m=V.querySelector("main");if(m)m.classList.add(DASH[r]?"dg":"nm")}
 function render(){try{render_()}catch(e){try{console.error(e);V.innerHTML='<main><div class="card res"><h3>حدث خطأ غير متوقع</h3><p class="note">بياناتك محفوظة. اضغط إعادة التحميل.</p><button class="btn" data-act="reload">إعادة التحميل</button></div></main>'}catch(_){}}}
 function render_(){R=(location.hash||"#home").slice(1).split("/");var r=R[0];
  if(P.adm){renderAdmin();if(AD.rooms===null&&!AD.loading&&!AD.err)adminLoad();return}
@@ -655,7 +696,7 @@ function render_(){R=(location.hash||"#home").slice(1).split("/");var r=R[0];
  if(r==="setup")h=vSetup();else if(r==="halaqat")h=vHalaqat();else if(r==="h")h=vHalaqa(R[1]);else if(r==="hedit")h=vHedit(R[1]);else if(r==="new")h=vNew(R[1],R[2],R[3],R[4]);else if(r==="sups")h=vSups();else if(r==="s")h=vSup(R[1]);else if(r==="sedit")h=vSedit(R[1],R[2]);else if(r==="v")h=vResult(R[1]);else if(r==="visits")h=vVisits();else if(r==="reports")h=vReports();else if(r==="settings")h=vSettings();else if(r==="cfg")h=vCfg();else if(r==="login")h=vLogin();else if(r==="tasks")h=vTasks();else if(r==="t")h=vTask(R[1]);else if(r==="tedit")h=vTedit();else if(r==="sigs")h=vSigs();else h=vHome();
  V.innerHTML=h;
  var tab={s:"sups",sedit:"sups",h:"halaqat",hedit:"halaqat",v:"visits",new:"home",cfg:"settings",setup:"settings",login:"settings",t:"tasks",tedit:"tasks",sigs:"settings"}[r]||r;
- document.querySelectorAll("#tabs a").forEach(function(a){a.className=a.dataset.t===tab?"on":""});
+ document.querySelectorAll("#tabs a").forEach(function(a){a.className=a.dataset.t===tab?"on":""});layoutTag(r);
  var sb0=document.getElementById("shr");if(sb0)sb0.style.display=(P.room&&r!=="setup"&&(P.adm||ME()))?"":"none";setSt(ST);document.getElementById("tabs").style.display=(r==="setup"||r==="login")?"none":"";var st=document.querySelector("#tabs a[data-t=sups]");if(st)st.style.display=can("sup")?"":"none";var nb=document.getElementById("nb");if(nb){var pn=ME()?pendingN():0;nb.textContent=pn;nb.className="nb"+(pn?" on":"")}setTimeout(checkNotify,0);
 }
 window.addEventListener("hashchange",function(){var r=location.hash.slice(1).split("/")[0];if(r!=="new"&&r!=="hedit"&&r!=="sedit"&&r!=="setup"&&r!=="tedit"&&r!=="login")F={};window.scrollTo(0,0);render()});
@@ -833,7 +874,7 @@ function vAdmin(){var t=AD.tot,h='<main><div class="card hero"><h2>🛡️ إد�
   h+='<div class="card"><h3>🔑 رقم غرفة الإدارة</h3><p class="note" style="margin-top:0">الرقم الحالي: <b dir="ltr">'+esc(P.room)+'</b>. اكتب رقماً جديداً (٤ خانات على الأقل) ليصير هو مدخل الإدارة بدل الحالي.</p><div class="row"><input type="text" inputmode="numeric" autocomplete="off" maxlength="24" dir="ltr" data-f="nadm" value="'+esc(F.nadm||"")+'" placeholder="الرقم الجديد"><button class="btn sm" style="white-space:nowrap" data-act="ad_nadm">حفظ</button></div></div>';
   if(AD.rooms)h+='<div class="card" style="border-color:var(--bad)"><h3 style="color:var(--bad)">⚠️ تصفير كل الغرف</h3><p class="note" style="margin-top:0">يحذف كل الزيارات ونتائجها من كل الغرف ويلغي إنجاز المهام المرتبطة بها، ويبقي الحلقات والمشرفين والمهام والإعدادات. تُحفظ نسخة لكل غرفة تُسترجع من تفاصيلها.</p><input type="text" data-f="rz" autocomplete="off" value="'+esc(F.rz||"")+'" placeholder="اكتب كلمة: تصفير للتأكيد"><button class="btn del" data-act="ad_rzall">تصفير كل الغرف</button></div>'}
  return h+'</main>'}
-function renderAdmin(){V.innerHTML=vAdmin();document.getElementById("tabs").style.display="none";setSt("ok","لوحة الإدارة")}
+function renderAdmin(){V.innerHTML=vAdmin();layoutTag("home");document.getElementById("tabs").style.display="none";setSt("ok","لوحة الإدارة")}
 
 function dlFile(){if(!makeZip()){toast("الملف غير جاهز بعد");return}var u=URL.createObjectURL(AD.zip),a=document.createElement("a");a.href=u;a.download=AD.fname;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},8000);toast("تم تنزيل الملف")}
 function shareFile(){if(!makeZip()){toast("الملف غير جاهز بعد");return}
@@ -1007,6 +1048,18 @@ document.addEventListener("click",function(e){if(e.target.closest&&e.target.clos
 setInterval(function(){try{checkNotify();checkEvents();refreshCx()}catch(e){}},60000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkNotify()});
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
+/* ===== اختصارات الكمبيوتر ===== */
+document.querySelectorAll("#tabs a").forEach(function(a,i){var k=document.createElement("span");k.className="kk";k.textContent="Alt+"+(i+1);a.appendChild(k)});
+document.addEventListener("keydown",function(e){
+ var t=e.target,tag=t&&t.tagName,typing=tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable);
+ if(e.key==="Escape"){var o=document.querySelector(".ovl");if(o){o.click();e.preventDefault();return}if(typing&&t.blur)t.blur();return}
+ var tb=document.getElementById("tabs"),navOn=tb&&tb.style.display!=="none";
+ if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!P.adm&&navOn){
+  if(/^Digit[1-7]$/.test(e.code)){var a=document.querySelectorAll("#tabs a")[+e.code.slice(5)-1];if(a&&a.style.display!=="none"){location.hash=a.getAttribute("href");e.preventDefault()}return}
+  if(e.code==="KeyN"){location.hash="#new";e.preventDefault();return}}
+ if((e.ctrlKey||e.metaKey)&&(e.key==="Enter"||e.key==="s"||e.key==="S")){var b=document.querySelector("[data-act=savev],[data-act=saveh],[data-act=ssave],[data-act=tsave]");if(b){e.preventDefault();b.click()}return}
+ if(e.key==="Enter"&&tag==="INPUT"&&(t.type==="text"||t.type==="password")){var b2=document.querySelector("[data-act=login],[data-act=setup]");if(b2){e.preventDefault();b2.click()}}
+});
 startSync();render();
 })();
 </script>
