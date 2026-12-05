@@ -108,6 +108,12 @@ input[type=text],input[type=password],input[type=date],input[type=number],input[
 .bars{height:130px}
 }
 @media (min-width:1000px){body{padding-inline-start:232px}nav.tabs{width:232px}}
+@media (min-width:1500px){
+body{padding-inline-start:0}
+.app{max-width:1400px;padding-inline-start:256px}
+nav.tabs{right:calc(50% - 700px)}
+body:has(#tabs[style*="none"]) .app{padding-inline-start:24px}
+}
 @media (min-width:1100px){
 main.dg{column-count:2;column-gap:16px}
 main.dg>.card,main.dg>a.card{break-inside:avoid;-webkit-column-break-inside:avoid}
@@ -1050,7 +1056,7 @@ setInterval(function(){try{checkNotify();checkEvents();refreshCx()}catch(e){}},6
 document.addEventListener("visibilitychange",function(){if(!document.hidden)checkNotify()});
 if("serviceWorker" in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(function(){});
 /* رقم النسخة وعرض النافذة (للتشخيص) */
-function verTxt(){var v=document.getElementById("ver");if(v)v.textContent="نسخة الكمبيوتر 3 · عرض النافذة "+window.innerWidth+"px · "+(window.innerWidth>=760?"واجهة الكمبيوتر":"واجهة الجوال")}
+function verTxt(){var v=document.getElementById("ver");if(v)v.textContent="نسخة الكمبيوتر 4 · عرض النافذة "+window.innerWidth+"px · "+(window.innerWidth>=760?"واجهة الكمبيوتر":"واجهة الجوال")}
 verTxt();window.addEventListener("resize",verTxt);
 /* ===== اختصارات الكمبيوتر ===== */
 document.querySelectorAll("#tabs a").forEach(function(a,i){var k=document.createElement("span");k.className="kk";k.textContent="Alt+"+(i+1);a.appendChild(k)});
